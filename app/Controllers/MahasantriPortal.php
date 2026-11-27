@@ -1,0 +1,259 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\AuditService;
+use App\Libraries\KuotaService;
+use App\Libraries\NotifikasiService;
+use App\Libraries\PembayaranService;
+use App\Models\BerkasPendaftaranModel;
+use App\Models\DataOrangTuaModel;
+use App\Models\KemampuanMahasantriModel;
+use App\Models\MahasantriModel;
+use App\Models\PembatalanModel;
+use App\Models\PembayaranModel;
+use App\Models\PendaftaranModel;
+use App\Models\PeriodePendaftaranModel;
+use App\Models\VirtualAccountModel;
+
+class MahasantriPortal extends BaseController
+{
+    protected KuotaService $kuotaService;
+    protected PembayaranService $pembayaranService;
+    protected AuditService $audit;
+    protected NotifikasiService $notif;
+    protected MahasantriModel $mahasantriModel;
+    protected PendaftaranModel $pendaftaranModel;
+    protected PeriodePendaftaranModel $periodeModel;
+    protected VirtualAccountModel $vaModel;
+    protected PembayaranModel $pembayaranModel;
+    protected PembatalanModel $pembatalanModel;
+    protected DataOrangTuaModel $ortuModel;
+    protected KemampuanMahasantriModel $kemampuanModel;
+    protected BerkasPendaftaranModel $berkasModel;
+
+    public function __construct()
+    {
+        $this->kuotaService     = new KuotaService();
+        $this->pembayaranService = new PembayaranService();
+        $this->audit            = new AuditService();
+        $this->notif            = new NotifikasiService();
+        $this->mahasantriModel  = new MahasantriModel();
+        $this->pendaftaranModel = new PendaftaranModel();
+        $this->periodeModel     = new PeriodePendaftaranModel();
+        $this->vaModel          = new VirtualAccountModel();
+        $this->pembayaranModel  = new PembayaranModel();
+        $this->pembatalanModel  = new PembatalanModel();
+        $this->ortuModel        = new DataOrangTuaModel();
+        $this->kemampuanModel = new KemampuanMahasantriModel();
+        $this->berkasModel      = new BerkasPendaftaranModel();
+    }
+
+    private function getDataPendaftaranAktif(): ?array
+    {
+        $idPengguna = (int) session()->get('id_pengguna');
+        if ($idPengguna <= 0) {
+            return null;
+        }
+
+        $mhs = $this->mahasantriModel->where('id_pengguna', $idPengguna)->first();
+        if (! $mhs) {
+            return null;
+        }
+
+        $pendaftaran = $this->pendaftaranModel
+            ->where('id_mahasantri', (int) $mhs['id_mahasantri'])
+            ->orderBy('id_pendaftaran', 'DESC')
+            ->first();
+
+        if (! $pendaftaran) {
+            return null;
+        }
+
+        $periode = $this->periodeModel->find((int) $pendaftaran['id_periode']) ?? [];
+        $va = $this->vaModel->where('id_pendaftaran', (int) $pendaftaran['id_pendaftaran'])->first();
+
+        $riwayatPembayaran = [];
+        $totalTerverifikasi = 0.0;
+
+        if ($va) {
+            $riwayatPembayaran = $this->pembayaranModel
+                ->where('id_va', (int) $va['id_va'])
+                ->orderBy('waktu_bayar', 'DESC')
+                ->findAll();
+
+            foreach ($riwayatPembayaran as $pb) {
+                if (strtoupper((string) ($pb['status_pembayaran'] ?? '')) === 'TERVERIFIKASI') {
+                    $totalTerverifikasi += (float) ($pb['nominal'] ?? 0);
+                }
+            }
+            $va['nomor_va'] = '';
+        }
+
+        $totalTagihan = (float) ($pendaftaran['total_tagihan'] ?? 8000000);
+        $sisaTagihan = max(0.0, $totalTagihan - $totalTerverifikasi);
+        $pembatalan = $this->pembatalanModel->where('id_pendaftaran', (int) $pendaftaran['id_pendaftaran'])->first();
+
+        return [
+            'mahasantri'          => $mhs,
+            'pendaftaran'         => $pendaftaran,
+            'periode'             => $periode,
+            'va'                  => $va,
+            'riwayat_pembayaran'  => $riwayatPembayaran,
+            'total_terverifikasi' => $totalTerverifikasi,
+            'sisa_tagihan'        => $sisaTagihan,
+            'pembatalan'          => $pembatalan,
+        ];
+    }
+
+    public function status()
+    {
+        $this->kuotaService->prosesPembatalanOtomatis();
+        $data = $this->getDataPendaftaranAktif();
+
+        if (! $data) {
+            return redirect()->to('pendaftaran/pilih-jalur')
+                ->with('info', 'Belum ada data pendaftaran yang tercatat pada akun ini. Silakan pilih jalur pendaftaran.');
+        }
+
+        return view('mahasantri/status', array_merge($data, [
+            'title' => 'Status & Riwayat Pembayaran - SIM Mahasantri',
+        ]));
+    }
+
+    public function instruksiVa()
+    {
+        return redirect()->to('/mahasantri/status-pembayaran');
+    }
+
+    public function unduhDokumen(string $jenis = 'ringkasan')
+    {
+        $data = $this->getDataPendaftaranAktif();
+        if (! $data) {
+            return redirect()->to('mahasantri/status')->with('error', 'Data pendaftaran tidak ditemukan.');
+        }
+
+        $idPendaftaran = (int) $data['pendaftaran']['id_pendaftaran'];
+        $ortu = $this->ortuModel->where('id_pendaftaran', $idPendaftaran)->first() ?? [];
+        $kemampuan = $this->kemampuanModel->where('id_pendaftaran', $idPendaftaran)->first() ?? [];
+        $berkasList = $this->berkasModel->where('id_pendaftaran', $idPendaftaran)->findAll();
+
+        $this->audit->log(
+            'MAHASANTRI',
+            'Unduh dokumen pendaftaran',
+            'pendaftaran',
+            $idPendaftaran,
+            "Mahasantri mengunduh dokumen pendaftaran ({$jenis}) untuk nomor registrasi {$data['pendaftaran']['nomor_registrasi']}.",
+            null,
+            ['jenis_dokumen' => $jenis],
+            (int) session()->get('id_pengguna')
+        );
+
+        return view('mahasantri/dokumen', array_merge($data, [
+            'title'      => 'Dokumen Pendaftaran - ' . $data['pendaftaran']['nomor_registrasi'],
+            'jenis'      => $jenis,
+            'ortu'       => $ortu,
+            'kemampuan'  => $kemampuan,
+            'berkasList' => $berkasList,
+        ]));
+    }
+
+    public function batalkan()
+    {
+        $data = $this->getDataPendaftaranAktif();
+        if (! $data) {
+            return redirect()->to('mahasantri/status')->with('error', 'Data pendaftaran tidak ditemukan.');
+        }
+
+        $pendaftaran = $data['pendaftaran'];
+        $idPendaftaran = (int) $pendaftaran['id_pendaftaran'];
+        $statusSaatIni = (string) ($pendaftaran['status_pendaftaran'] ?? '');
+
+        if (in_array($statusSaatIni, ['DIBATALKAN', 'MUKIM_RESMI'], true)) {
+            return redirect()->to('mahasantri/status')
+                ->with('error', "Pendaftaran dengan status '{$statusSaatIni}' tidak dapat dibatalkan.");
+        }
+
+        $konfirmasiCentang = (int) ($this->request->getPost('konfirmasi_langkah_1') ?? 0);
+        $kataKunci = strtoupper(trim((string) ($this->request->getPost('kata_kunci_batalkan') ?? '')));
+        $alasanInput = trim((string) ($this->request->getPost('alasan_pembatalan') ?? ''));
+
+        if ($konfirmasiCentang !== 1 || $kataKunci !== 'BATALKAN') {
+            return redirect()->to('mahasantri/status')
+                ->with('error', 'Konfirmasi gagal: pastikan Anda mencentang pernyataan risiko dan mengetikkan kata BATALKAN dengan tepat.');
+        }
+
+        $alasanFinal = $alasanInput !== ''
+            ? $alasanInput
+            : 'Dibatalkan secara mandiri oleh calon mahasantri melalui portal';
+
+        $totalDibayar = (float) ($data['total_terverifikasi'] ?? 0);
+        $now = date('Y-m-d H:i:s');
+        $idPengguna = (int) session()->get('id_pengguna');
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $this->pendaftaranModel->update($idPendaftaran, [
+            'status_pendaftaran' => 'DIBATALKAN',
+        ]);
+
+        if (! empty($data['va'])) {
+            $this->vaModel->update((int) $data['va']['id_va'], [
+                'status_va' => 'NONAKTIF',
+            ]);
+        }
+
+        $existingCancel = $this->pembatalanModel->where('id_pendaftaran', $idPendaftaran)->first();
+        $cancelPayload = [
+            'id_pendaftaran'         => $idPendaftaran,
+            'id_pengguna'            => $idPengguna > 0 ? $idPengguna : null,
+            'pemicu'                 => 'MAHASANTRI',
+            'alasan'                 => $alasanFinal,
+            'waktu_peringatan_1'     => $now,
+            'waktu_konfirmasi_final' => $now,
+            'waktu_pembatalan'       => $now,
+            'total_dibayar'          => $totalDibayar,
+            'nominal_hangus'         => $totalDibayar,
+        ];
+
+        if ($existingCancel) {
+            $this->pembatalanModel->update((int) $existingCancel['id_pembatalan'], $cancelPayload);
+        } else {
+            $this->pembatalanModel->insert($cancelPayload);
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()->to('mahasantri/status')
+                ->with('error', 'Gagal memproses pembatalan pendaftaran. Silakan coba lagi.');
+        }
+
+        $this->audit->log(
+            'MAHASANTRI',
+            'Pembatalan mandiri pendaftaran',
+            'pendaftaran',
+            $idPendaftaran,
+            "Pendaftaran {$pendaftaran['nomor_registrasi']} dibatalkan mandiri. Status menjadi Dibatalkan, VA dinonaktifkan, dana masuk Rp " . number_format($totalDibayar, 0, ',', '.') . " dicatat non-refundable.",
+            ['status_pendaftaran' => $statusSaatIni],
+            ['status_pendaftaran' => 'DIBATALKAN', 'total_dibayar' => $totalDibayar, 'nominal_hangus' => $totalDibayar],
+            $idPengguna > 0 ? $idPengguna : null
+        );
+
+        $emailUser = (string) session()->get('email');
+        if ($emailUser !== '') {
+            $this->notif->kirim(
+                $emailUser,
+                'Konfirmasi Pembatalan Pendaftaran Ma\'had - ' . $pendaftaran['nomor_registrasi'],
+                "Assalamu'alaikum {$data['mahasantri']['nama_lengkap']},\n\nPendaftaran Anda dengan nomor registrasi {$pendaftaran['nomor_registrasi']} telah dibatalkan.\nAlasan: {$alasanFinal}\nVirtual Account BTN telah dinonaktifkan dan dana yang telah masuk bersifat non-refundable.",
+                'PEMBATALAN_MANDIRI',
+                $idPengguna > 0 ? $idPengguna : null,
+                $idPendaftaran
+            );
+        }
+
+        return redirect()->to('mahasantri/status')
+            ->with('success', 'Pendaftaran telah dibatalkan. Virtual Account dinonaktifkan dan dana yang sudah masuk bersifat non-refundable.');
+    }
+}

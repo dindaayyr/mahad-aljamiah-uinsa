@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\KuotaService;
+use App\Models\PeriodePendaftaranModel;
+
+class Home extends BaseController
+{
+    public function index(): string
+    {
+        $kuotaService = new KuotaService();
+        $periodeModel = new PeriodePendaftaranModel();
+
+        $kuotaService->prosesPembatalanOtomatis();
+
+        $periodeAktif = $kuotaService->getPeriodeAktif();
+        $semuaPeriode = $periodeModel->orderBy('gelombang_ke', 'ASC')->findAll();
+        $ringkasanKuota = $periodeAktif
+            ? $kuotaService->getRingkasanKuota((int) $periodeAktif['id_periode'])
+            : [];
+
+        $kapasitasGedung = $kuotaService->getKapasitasGedungPerAsrama();
+
+        return view('landing/index', [
+            'title'          => 'Beranda - Sistem Informasi Manajemen Pendaftaran & Pembayaran Mahasantri',
+            'periodeAktif'   => $periodeAktif,
+            'semuaPeriode'   => $semuaPeriode,
+            'kuota'          => $ringkasanKuota,
+            'kapasitasGedung'=> $kapasitasGedung,
+            'waktuUpdate'    => date('d M Y, H.i') . ' WIB',
+        ]);
+    }
+}
