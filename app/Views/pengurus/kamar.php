@@ -169,8 +169,8 @@
                 <label for="kamar_gedung_id">Gedung Asrama <span class="req">*</span></label>
                 <select id="kamar_gedung_id" name="id_gedung" required>
                     <?php foreach ($gedungs as$g): ?>
-                        <option value="<?= (int) $g['id_gedung'] ?>" <?= (int) $g['id_gedung'] === (int)$selectedGedungId ? 'selected' : '' ?>>
-                            <?= esc((string) $g['nama_gedung']) ?> (<?= esc((string)$g['jenis_asrama']) ?>)
+                        <option value="<?= (int) $g['id_gedung'] ?>" data-max-lantai="<?= (int) $g['jumlah_lantai'] ?>" <?= (int) $g['id_gedung'] === (int)$selectedGedungId ? 'selected' : '' ?>>
+                            <?= esc((string) $g['nama_gedung']) ?> (<?= esc((string)$g['jenis_asrama']) ?> - <?= (int) $g['jumlah_lantai'] ?> Lantai)
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -184,6 +184,7 @@
                 <div class="form-group">
                     <label for="kamar_lantai">Lantai <span class="req">*</span></label>
                     <input type="number" id="kamar_lantai" name="lantai" min="1" max="20" value="1" required>
+                    <small class="muted-sm" id="kamar_lantai_hint" style="display:block;margin-top:4px;font-size:11.5px;color:var(--mahad-muted);"></small>
                 </div>
                 <div class="form-group">
                     <label for="kamar_kapasitas">Kapasitas <span class="req">*</span></label>

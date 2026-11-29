@@ -71,6 +71,26 @@
     // Modal Tambah / Edit / Hapus Kamar
     const modalKamar = document.getElementById('modalKamar');
     const btnOpenTambahKamar = document.getElementById('btnOpenTambahKamar');
+    const selectGedungKamar = document.getElementById('kamar_gedung_id');
+    const inputLantaiKamar = document.getElementById('kamar_lantai');
+    const hintLantaiKamar = document.getElementById('kamar_lantai_hint');
+
+    function syncMaxLantaiKamar() {
+        if (!selectGedungKamar || !inputLantaiKamar) return;
+        const opt = selectGedungKamar.options[selectGedungKamar.selectedIndex];
+        const maxLantai = opt ? opt.getAttribute('data-max-lantai') : null;
+        if (maxLantai) {
+            inputLantaiKamar.max = maxLantai;
+            if (hintLantaiKamar) {
+                hintLantaiKamar.textContent = `Maks. Lantai ${maxLantai} (sesuai jumlah lantai gedung)`;
+            }
+        }
+    }
+
+    if (selectGedungKamar) {
+        selectGedungKamar.addEventListener('change', syncMaxLantaiKamar);
+    }
+
     if (btnOpenTambahKamar && modalKamar) {
         btnOpenTambahKamar.addEventListener('click', function () {
             document.getElementById('modalKamarTitle').textContent = 'Tambah Kamar Asrama';
@@ -78,6 +98,7 @@
             document.getElementById('nomor_kamar').value = '';
             document.getElementById('kamar_lantai').value = '1';
             document.getElementById('kamar_kapasitas').value = '4';
+            syncMaxLantaiKamar();
             modalKamar.style.display = 'flex';
         });
     }
@@ -91,6 +112,7 @@
             document.getElementById('nomor_kamar').value = btn.getAttribute('data-nomor') || '';
             document.getElementById('kamar_lantai').value = btn.getAttribute('data-lantai') || '1';
             document.getElementById('kamar_kapasitas').value = btn.getAttribute('data-kapasitas') || '4';
+            syncMaxLantaiKamar();
             modalKamar.style.display = 'flex';
         });
     });
