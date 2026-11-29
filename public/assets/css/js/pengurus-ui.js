@@ -27,19 +27,20 @@
         });
     });
 
-    // Helper Draggable Modal
+    // Helper Draggable Modal (Bisa digeser di area kosong manapun pada modal)
     function makeDraggable(modalId) {
         const modal = document.getElementById(modalId);
         if (!modal) return;
         const card = modal.querySelector('.modal-card');
-        const header = modal.querySelector('.modal-header-draggable');
-        if (!card || !header) return;
+        if (!card) return;
 
         let startX = 0, startY = 0, initLeft = 0, initTop = 0;
 
         function onPointerDown(e) {
-            if (e.target.closest('button, a, input, select, textarea')) return;
-            e.preventDefault();
+            // Jangan geser jika yang diklik adalah elemen interaktif formulir
+            if (e.target.closest('button, a, input, select, textarea, label, .btn, .btn-close-modal')) {
+                return;
+            }
 
             const isTouch = e.type === 'touchstart';
             const pageX = isTouch ? e.touches[0].clientX : e.clientX;
@@ -96,8 +97,9 @@
             }
         }
 
-        header.addEventListener('mousedown', onPointerDown);
-        header.addEventListener('touchstart', onPointerDown, { passive: false });
+        // Pasang event drag di seluruh area card
+        card.addEventListener('mousedown', onPointerDown);
+        card.addEventListener('touchstart', onPointerDown, { passive: false });
     }
 
     makeDraggable('modalGedung');

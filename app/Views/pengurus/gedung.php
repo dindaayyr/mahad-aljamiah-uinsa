@@ -90,9 +90,8 @@
 <!-- Modal Tambah / Edit Gedung -->
 <div id="modalGedung" class="modal-backdrop modal-draggable-wrap" style="display:none;" aria-modal="true" role="dialog">
     <div class="modal-card modal-draggable">
-        <div class="modal-header-draggable" title="Klik dan tahan untuk menggeser modal">
+        <div class="modal-header-draggable">
             <h3 id="modalGedungTitle">Tambah Gedung Asrama</h3>
-            <span class="drag-hint">⋮⋮ Geser Modal</span>
             <button type="button" class="btn-close-modal" data-close-modal="#modalGedung" title="Tutup">&times;</button>
         </div>
         <form action="<?= base_url('/pengurus/gedung/simpan') ?>" method="post" class="form-stack mt-8">
