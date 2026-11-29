@@ -3,12 +3,14 @@
 namespace App\Database\Seeds;
 
 use CodeIgniter\Database\Seeder;
+use DateTimeImmutable;
+use DateTimeZone;
 
 class MahadInitialSeeder extends Seeder
 {
     public function run(): void
     {
-        $now = date('Y-m-d H:i:s');
+        $now = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:s');
 
         // 1. Akun Pengurus Default
         $existingAdmin = $this->db->table('pengguna')
@@ -39,6 +41,21 @@ class MahadInitialSeeder extends Seeder
                 'nama_periode'         => 'Gelombang I',
                 'tahun_ajaran'         => '2026/2027',
                 'gelombang_ke'         => 1,
+                'tgl_buka'             => '2026-08-16',
+                'tgl_tutup'            => '2026-09-10',
+                'tgl_buka_pembayaran'  => '2026-08-16',
+                'tgl_tutup_pembayaran' => '2026-09-10',
+                'tgl_tenggat_pelunasan'=> '2026-09-08',
+                'biaya_total'          => 8000000.00,
+                'biaya_dp_minimal'     => 5000000.00,
+                'kuota_maks_lama'      => 40,
+                'link_grup_wa'         => 'https://chat.whatsapp.com/example-mahad-uinsa-2026',
+                'status_periode'       => 'DITUTUP',
+            ],
+            [
+                'nama_periode'         => 'Gelombang II',
+                'tahun_ajaran'         => '2026/2027',
+                'gelombang_ke'         => 2,
                 'tgl_buka'             => '2026-11-26',
                 'tgl_tutup'            => '2026-12-31',
                 'tgl_buka_pembayaran'  => '2026-11-26',
@@ -49,21 +66,6 @@ class MahadInitialSeeder extends Seeder
                 'kuota_maks_lama'      => 40,
                 'link_grup_wa'         => 'https://chat.whatsapp.com/example-mahad-uinsa-2026',
                 'status_periode'       => $this->statusPeriodeUntukTanggal('2026-11-26', '2026-12-31'),
-            ],
-            [
-                'nama_periode'         => 'Gelombang II',
-                'tahun_ajaran'         => '2026/2027',
-                'gelombang_ke'         => 2,
-                'tgl_buka'             => '2026-07-29',
-                'tgl_tutup'            => '2026-08-06',
-                'tgl_buka_pembayaran'  => '2026-07-29',
-                'tgl_tutup_pembayaran' => '2026-08-06',
-                'tgl_tenggat_pelunasan'=> '2026-08-03',
-                'biaya_total'          => 8000000.00,
-                'biaya_dp_minimal'     => 5000000.00,
-                'kuota_maks_lama'      => 40,
-                'link_grup_wa'         => 'https://chat.whatsapp.com/example-mahad-uinsa-2026',
-                'status_periode'       => $this->statusPeriodeUntukTanggal('2026-07-29', '2026-08-06'),
             ],
         ];
 
@@ -162,7 +164,7 @@ class MahadInitialSeeder extends Seeder
 
     private function statusPeriodeUntukTanggal(string $mulai, string $selesai): string
     {
-        $today = date('Y-m-d');
+        $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
         if ($today < $mulai) {
             return 'BELUM_DIBUKA';
         }

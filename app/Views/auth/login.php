@@ -7,7 +7,7 @@ $authFailed = (bool) $session->getFlashdata('auth_failed');
 $errMsg = (string) ($session->getFlashdata('error') ?? '');
 ?>
 <div style="max-width:920px;margin:12px auto;">
-    <div style="display:grid;grid-template-columns:0.95fr 1.15fr;background:#ffffff;border:1px solid var(--mahad-border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-md);">
+    <div class="login-layout" style="display:grid;grid-template-columns:0.95fr 1.15fr;background:#ffffff;border:1px solid var(--mahad-border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-md);">
         <div style="background:var(--mahad-primary);color:#ffffff;padding:32px 28px;display:flex;flex-direction:column;justify-content:space-between;">
             <div>
                 <span class="badge" style="background:rgba(255,255,255,0.14);color:#ffffff;margin-bottom:14px;">Pusat Ma'had Al-Jami'ah</span>

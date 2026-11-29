@@ -17,6 +17,7 @@ class PenempatanKamarModel extends Model
         'id_pengurus',
         'tgl_masuk',
         'tgl_keluar',
+        'status_penempatan',
         'keterangan',
     ];
     protected $useTimestamps = false;

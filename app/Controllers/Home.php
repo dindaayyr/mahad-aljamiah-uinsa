@@ -16,6 +16,15 @@ class Home extends BaseController
 
         $periodeAktif = $kuotaService->getPeriodeAktif();
         $semuaPeriode = $periodeModel->orderBy('gelombang_ke', 'ASC')->findAll();
+        foreach ($semuaPeriode as &$periode) {
+            $periode['status_tampilan'] = PeriodePendaftaranModel::getStatusTampilan($periode);
+        }
+        unset($periode);
+
+        if ($periodeAktif) {
+            $periodeAktif['status_tampilan'] = PeriodePendaftaranModel::getStatusTampilan($periodeAktif);
+        }
+
         $ringkasanKuota = $periodeAktif
             ? $kuotaService->getRingkasanKuota((int) $periodeAktif['id_periode'])
             : [];

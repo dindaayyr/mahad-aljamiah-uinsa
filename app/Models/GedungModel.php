@@ -13,10 +13,12 @@ class GedungModel extends Model
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
         'kode_gedung',
+        'keterangan',
         'nama_gedung',
         'jenis_asrama',
         'jumlah_lantai',
         'kapasitas_total',
+        'status_gedung',
     ];
     protected $useTimestamps = false;
 }

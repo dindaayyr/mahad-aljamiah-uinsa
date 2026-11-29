@@ -28,16 +28,20 @@ Dokumen ini merangkum penyesuaian kode pada project CodeIgniter 4 terhadap SDD K
 - Validasi pembayaran memeriksa VA aktif, batas pembayaran pertama 24 jam, tenggat pelunasan H-3, nominal tahap, dan status lunas. Pilihan angsuran ditutup saat memasuki tiga hari terakhir, sementara pendaftar yang telah memilih sebelum batas itu tetap mendapat jendela pembayaran pertama 24 jam.
 - Migration `2026-11-26-000005_AddPaymentPlanAndExpiryStatus` menambah kolom nullable `pendaftaran.skema_pembayaran` dan status transaksi `KEDALUWARSA` pada enum aktual. Migration sudah diterapkan tanpa reset database atau menghapus riwayat.
 - Nilai status beasiswa dipetakan ke enum database `BEASISWA` / `NON_BEASISWA`.
-- Jadwal Gelombang I dan II, nilai DP, serta kapasitas Gedung A–D diselaraskan dengan SDD (170 Putra + 170 Putri).
+- Jadwal Gelombang I dan II memakai data periode yang sama pada database, portal, pengaturan, dan dashboard; tanggal/status tampilan dihitung dalam zona waktu `Asia/Jakarta`.
+- Gelombang I TA 2026/2027: 16 Agustus–10 September 2026, tenggat pelunasan 8 September, status administrasi ditutup. Gelombang II: 26 November–31 Desember 2026, tenggat pelunasan 28 Desember, dibuka selama tanggal dan administrasi mengizinkan.
+- Pendaftaran simulasi tetap ditandai melalui `pendaftaran.is_simulasi` dan tidak membuat transaksi pembayaran. Perhitungan kuota gabungan menghitung pendaftaran asli maupun simulasi berstatus `TERDAFTAR` atau `MUKIM_RESMI`, serta mengabaikan pendaftaran dibatalkan/status lain.
+- Penempatan kamar mendukung riwayat perpindahan pada `penempatan_kamar`; kapasitas kamar/gedung dan perubahan kapasitas master diserialisasi dengan transaksi serta lock, dan hanya pendaftaran `MUKIM_RESMI` yang dapat ditempatkan.
+- Migration `2026-11-29-000009_AddCheckinPasfotoVerification` memastikan checklist pasfoto tersimpan pada `checkin.dok_pasfoto` di database yang dibangun dari migration maupun SQL dump.
 - Seeder memakai nama kolom `biaya_dp_minimal` yang sesuai dengan skema database.
 - Zona waktu aplikasi diatur ke `Asia/Jakarta`.
 - Operasi pencatatan pembayaran manual lama dibatasi untuk Pengurus pada mode development; halaman `/pembayaran` diarahkan ke halaman sesuai peran.
 
 ## Periode lokal dan pengujian
 
-Periode lokal Gelombang I TA 2026/2027 dibuka pada 26 November–31 Desember 2026, dengan biaya Rp8.000.000, DP minimal Rp5.000.000, dan tenggat cicilan 28 Desember 2026. `database/align_period_sdd.sql` memperbarui baris periode yang sudah ada dan menutup periode terbuka lain tanpa mengubah kuota atau menghapus pendaftar, pembayaran, maupun audit trail. Kuota pendaftaran yang tersimpan tetap 150 BARU + 20 LAMA per jenis asrama; kapasitas fisik gedung yang terdata adalah 330 per jenis asrama dan tidak otomatis dijadikan kuota pendaftaran.
+Database lokal sebelumnya memiliki 6 pendaftaran Gelombang I dan belum memiliki pendaftar Gelombang II. Migration terbaru menyelaraskan tanggal kedua gelombang tanpa menghapus relasi atau transaksi. `DemoGelombangDuaSeeder` membuat tiga akun dan pendaftaran fiktif yang diberi penanda simulasi, nonaktif untuk login, dan tanpa transaksi pembayaran. Pendaftaran simulasi berstatus aktif tetap tercakup dalam kuota gabungan, sesuai aturan kuota bersama. Kuota pendaftaran yang tersimpan tetap menjadi sumber kapasitas resmi; kapasitas gedung/kamar dihitung dari tabel master dan penempatan aktif.
 
-Pemeriksaan lokal: migration sukses; flow transaksi MySQL sintetis dalam transaksi rollback lulus untuk pemilihan angsuran, DP Rp5.000.000 → `SLOT_TENTATIF`, callback berulang, penolakan nominal berlebih/DP kedua, pelunasan Rp3.000.000 → `LUNAS`, bayar lunas Rp8.000.000, gagal, dan kedaluwarsa. Data uji tidak tertinggal. Pemeriksaan sintaks lulus untuk seluruh 147 file PHP di `app`, `public`, dan `tests`. PHPUnit menjalankan 5 test: 3 lulus, sedangkan 2 test database bawaan error karena ekstensi PHP `sqlite3` tidak tersedia.
+Pemeriksaan lokal: migration sampai versi `000009` sukses; flow transaksi MySQL sintetis dalam transaksi rollback lulus untuk pemilihan angsuran, DP Rp5.000.000 → `SLOT_TENTATIF`, callback berulang, penolakan nominal berlebih/DP kedua, pelunasan Rp3.000.000 → `LUNAS`, bayar lunas Rp8.000.000, gagal, dan kedaluwarsa. Data uji tidak tertinggal. Pemeriksaan sintaks lulus untuk seluruh 147 file PHP di `app`, `public`, dan `tests`. PHPUnit terbaru menjalankan 9 test: 6 lulus, 1 dilewati karena membutuhkan `sqlite3`, dan 2 test database bawaan error karena ekstensi PHP `sqlite3` tidak tersedia.
 
 ## Batasan yang masih memerlukan konfigurasi eksternal
 

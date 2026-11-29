@@ -545,9 +545,8 @@ CREATE TABLE `periode_pendaftaran` (
 -- Dumping data for table `periode_pendaftaran`
 --
 
-INSERT INTO `periode_pendaftaran` (`id_periode`, `nama_periode`, `tahun_ajaran`, `gelombang_ke`, `tgl_buka`, `tgl_tutup`, `tgl_buka_pembayaran`, `tgl_tutup_pembayaran`, `tgl_tenggat_pelunasan`, `biaya_total`, `biaya_dp_minimal`, `kuota_maks_lama`, `link_grup_wa`, `status_periode`) VALUES
-(1, 'Gelombang I - TA 2026/2027', '2026/2027', 1, '2026-06-22', '2026-07-22', '2026-06-22', '2026-07-22', '2026-07-19', 8000000.00, 5000000.00, 40, 'https://chat.whatsapp.com/mahad-uinsa-2026', 'DITUTUP'),
-(2, 'Gelombang II - TA 2026/2027', '2026/2027', 2, '2026-07-29', '2026-08-06', '2026-07-29', '2026-08-06', '2026-08-03', 8000000.00, 5000000.00, 40, 'https://chat.whatsapp.com/mahad-uinsa-2026-g2', 'DITUTUP');
+(1, 'Gelombang I - TA 2026/2027', '2026/2027', 1, '2026-08-16', '2026-09-10', '2026-08-16', '2026-09-10', '2026-09-08', 8000000.00, 5000000.00, 40, 'https://chat.whatsapp.com/mahad-uinsa-2026', 'DITUTUP'),
+(2, 'Gelombang II - TA 2026/2027', '2026/2027', 2, '2026-11-26', '2026-12-31', '2026-11-26', '2026-12-31', '2026-12-28', 8000000.00, 5000000.00, 40, 'https://chat.whatsapp.com/mahad-uinsa-2026-g2', 'DIBUKA');
 
 -- --------------------------------------------------------
 

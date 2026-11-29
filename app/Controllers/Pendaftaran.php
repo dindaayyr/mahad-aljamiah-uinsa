@@ -415,13 +415,18 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
                 ->with('error', 'Jenis kelamin / asrama (Putra atau Putri) wajib dipilih.');
         }
 
-        if (! $this->kuotaService->cekSlotTersedia($idPeriode,$jalurNorm, $jenisAsrama)) {$session->setFlashdata('kuota_penuh_info', [
+        if (! $this->kuotaService->cekSlotTersedia($idPeriode, $jalurNorm, $jenisAsrama)) {
+            $kuotaPenuh = $this->kuotaService->getSisaKuotaKategori($idPeriode, $jalurNorm, $jenisAsrama) <= 0;
+            $pesanKuota = $kuotaPenuh
+                ? 'Kuota Pendaftaran Telah Penuh untuk kategori ini.'
+                : 'Periode pendaftaran sedang ditutup.';
+            $session->setFlashdata('kuota_penuh_info', [
                 'kategori' => $jalurNorm,
                 'asrama'   => $jenisAsrama,
-                'pesan'    => 'Kuota untuk kategori ' . ($jalurNorm === 'LAMA' ? 'Mahasantri Lama' : 'Mahasantri Baru') . ' (' . ucfirst(strtolower($jenisAsrama)) . ') sudah penuh atau ditutup. Data draf Anda tetap dipertahankan.',
+                'pesan'    => $pesanKuota . ' Data draf Anda tetap dipertahankan.',
             ]);
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=6')
-                ->with('error', 'Kuota jenis kelamin yang dipilih telah penuh. Silakan pilih jalur lain yang masih tersedia atau kembali ke beranda.');
+                ->with('error', $pesanKuota . ' Silakan pilih jalur lain yang masih tersedia atau kembali ke beranda.');
         }
 
         $uploadedFiles = $session->get($sessionFilesKey);
@@ -446,6 +451,18 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
         }
 
         $db->transStart();
+
+        if (! $this->kuotaService->kunciSlotTersedia($idPeriode, $jalurNorm, $jenisAsrama)) {
+            $db->transRollback();
+            $session->setFlashdata('kuota_penuh_info', [
+                'kategori' => $jalurNorm,
+                'asrama'   => $jenisAsrama,
+                'pesan'    => 'Kuota Pendaftaran Telah Penuh atau periode pendaftaran telah ditutup. Data draf Anda tetap dipertahankan.',
+            ]);
+
+            return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=6')
+                ->with('error', 'Kuota Pendaftaran Telah Penuh atau periode pendaftaran telah ditutup. Pendaftaran Anda belum disimpan.');
+        }
 
         if (! $loggedUserId) {
             if ($this->penggunaModel->where('email', $email)->countAllResults() > 0) {$db->transRollback();

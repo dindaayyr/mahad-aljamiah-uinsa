@@ -32,7 +32,8 @@ class Dashboard extends BaseController
             ->join('mahasantri m', 'm.id_mahasantri = p.id_mahasantri')
             ->join('pengguna pg', 'pg.id_pengguna = m.id_pengguna', 'left')
             ->join('virtual_account va', 'va.id_pendaftaran = p.id_pendaftaran', 'left')
-            ->where('p.id_periode', $idPeriode);
+            ->where('p.id_periode', $idPeriode)
+            ->where('p.is_simulasi', 0);
 
         $search = trim((string) ($filters['q'] ?? ''));
         if ($search !== '') {$builder->groupStart()
@@ -81,12 +82,115 @@ class Dashboard extends BaseController
         $kapasitasGedung =$this->kuotaService->getKapasitasGedungPerAsrama();
 
         $db = \Config\Database::connect();
-        $rekapStatus = [ 'TERDAFTAR'     => 0, 'SLOT_TENTATIF' => 0, 'LUNAS'         => 0, 'MUKIM_RESMI'   => 0, 'DIBATALKAN'    => 0, ];$totalPendaftar = 0;
+        $rekapStatus = [ 'TERDAFTAR' => 0, 'SLOT_TENTATIF' => 0, 'LUNAS' => 0, 'MUKIM_RESMI' => 0, 'TIDAK_MUKIM' => 0, 'DIBATALKAN' => 0 ];$totalPendaftar = 0;
+        $waveStats = [];
+        $statusAktif = ['TERDAFTAR', 'SLOT_TENTATIF', 'LUNAS', 'MUKIM_RESMI'];
+
+        foreach ($this->periodeModel->where('tahun_ajaran', '2026/2027')->orderBy('gelombang_ke', 'ASC')->findAll() as $wave) {
+            $waveId = (int) $wave['id_periode'];
+            $groupedStatuses = $db->table('pendaftaran')
+                ->select('status_pendaftaran, COUNT(id_pendaftaran) AS jumlah')
+                ->where('id_periode', $waveId)
+                ->where('is_simulasi', 0)
+                ->groupBy('status_pendaftaran')
+                ->get()
+                ->getResultArray();
+            $counts = [];
+            foreach ($groupedStatuses as $row) {
+                $counts[(string) $row['status_pendaftaran']] = (int) $row['jumlah'];
+            }
+
+            // Gunakan ringkasan kuota gabungan (terpakai s.d. gelombang ini)
+            $ringkasanWave = $this->kuotaService->getRingkasanKuota($waveId);
+            $totalKuotaWave = 0;
+            $terpakaiWaveGabungan = 0;
+            foreach ($ringkasanWave as $slot) {
+                $totalKuotaWave += (int) ($slot['jumlah_kuota'] ?? 0);
+                $terpakaiWaveGabungan += (int) ($slot['terpakai'] ?? 0); // sudah gabungan
+            }
+
+            $jumlahSimulasi = (int) $db->table('pendaftaran')
+                ->where('id_periode', $waveId)
+                ->where('is_simulasi', 1)
+                ->whereIn('status_pendaftaran', $statusAktif)
+                ->countAllResults();
+            $waveStats[] = [
+                'periode' => $wave,
+                'total' => array_sum($counts),
+                'aktif' => array_sum(array_intersect_key($counts, array_flip($statusAktif))),
+                'mukim' => $counts['MUKIM_RESMI'] ?? 0,
+                'simulasi' => $jumlahSimulasi,
+                'kuota' => $totalKuotaWave,
+                'terpakai' => $terpakaiWaveGabungan,
+                'sisa' => max(0, $totalKuotaWave - $terpakaiWaveGabungan),
+                'persentase' => $totalKuotaWave > 0
+                    ? (int) round(min(100, ($terpakaiWaveGabungan / $totalKuotaWave) * 100))
+                    : 0,
+                'status_tampilan' => PeriodePendaftaranModel::getStatusTampilan($wave),
+            ];
+        }
+
+        $dataAsrama = $db->table('gedung')
+            ->select('COUNT(id_gedung) AS jumlah_gedung, COALESCE(SUM(kapasitas_total), 0) AS kapasitas_gedung')
+            ->get()
+            ->getRowArray();
+        $ruangan = $db->table('kamar')->select('id_kamar, kapasitas')->get()->getResultArray();
+        $okupansiKamar = $db->table('penempatan_kamar pk')
+            ->select('pk.id_kamar, COUNT(pk.id_penempatan) AS terisi')
+            ->join('pendaftaran p', 'p.id_pendaftaran = pk.id_pendaftaran', 'inner')
+            ->where('pk.tgl_keluar', null)
+            ->where('pk.status_penempatan', 'AKTIF')
+            ->where('p.status_pendaftaran', 'MUKIM_RESMI')
+            ->where('p.is_simulasi', 0)
+            ->groupBy('pk.id_kamar')
+            ->get()
+            ->getResultArray();
+        $terisiKamar = [];
+        foreach ($okupansiKamar as $row) {
+            $terisiKamar[(int) $row['id_kamar']] = (int) $row['terisi'];
+        }
+        $kamarTersedia = 0;
+        $kamarPenuh = 0;
+        $kapasitasKamar = 0;
+        foreach ($ruangan as $kamar) {
+            $kapasitas = (int) $kamar['kapasitas'];
+            $kapasitasKamar += $kapasitas;
+            if (($terisiKamar[(int) $kamar['id_kamar']] ?? 0) >= $kapasitas) {
+                $kamarPenuh++;
+            } else {
+                $kamarTersedia++;
+            }
+        }
+        $totalMukimResmi = (int) $db->table('pendaftaran')
+            ->where('status_pendaftaran', 'MUKIM_RESMI')
+            ->where('is_simulasi', 0)
+            ->countAllResults();
+        $trenPendaftaran = $db->table('pendaftaran')
+            ->select("DATE_FORMAT(waktu_daftar, '%x-%v') AS minggu, COUNT(id_pendaftaran) AS jumlah", false)
+            ->where('is_simulasi', 0)
+            ->groupBy('minggu')
+            ->orderBy('minggu', 'ASC')
+            ->get()
+            ->getResultArray();
+        $maxTrenPendaftaran = max(array_map(static fn ($row) => (int) $row['jumlah'], $trenPendaftaran) ?: [0]);
+        $statusPembayaran = $db->table('pembayaran')
+            ->select('pembayaran.status_pembayaran, COUNT(pembayaran.id_pembayaran) AS jumlah')
+            ->join('virtual_account', 'virtual_account.id_va = pembayaran.id_va', 'inner')
+            ->join('pendaftaran', 'pendaftaran.id_pendaftaran = virtual_account.id_pendaftaran', 'inner')
+            ->where('pendaftaran.is_simulasi', 0)
+            ->groupBy('pembayaran.status_pembayaran')
+            ->get()
+            ->getResultArray();
+        $jumlahStatusPembayaran = [];
+        foreach ($statusPembayaran as $row) {
+            $jumlahStatusPembayaran[(string) $row['status_pembayaran']] = (int) $row['jumlah'];
+        }
 
         if ($idPeriode > 0) {
             $rowsStatus =$db->table('pendaftaran')
                 ->select('status_pendaftaran, COUNT(id_pendaftaran) AS jumlah')
                 ->where('id_periode', $idPeriode)
+                ->where('is_simulasi', 0)
                 ->groupBy('status_pendaftaran')
                 ->get()
                 ->getResultArray();
@@ -122,6 +226,17 @@ class Dashboard extends BaseController
             'totalPendaftar'  => $totalPendaftar,
             'pendaftarList'   => $pendaftarList,
             'auditLogs'       => $auditLogs,
+            'waveStats'       => $waveStats,
+            'totalMukimResmi' => $totalMukimResmi,
+            'jumlahGedung'    => (int) ($dataAsrama['jumlah_gedung'] ?? 0),
+            'kapasitasGedung' => (int) ($dataAsrama['kapasitas_gedung'] ?? 0),
+            'jumlahKamar'     => count($ruangan),
+            'kamarTersedia'   => $kamarTersedia,
+            'kamarPenuh'      => $kamarPenuh,
+            'kapasitasKamar'  => $kapasitasKamar,
+            'trenPendaftaran' => $trenPendaftaran,
+            'maxTrenPendaftaran' => $maxTrenPendaftaran,
+            'statusPembayaran' => $jumlahStatusPembayaran,
         ]);
     }
 

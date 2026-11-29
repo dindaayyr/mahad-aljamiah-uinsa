@@ -18,6 +18,9 @@
     <div class="badge-group">
         <span class="badge-status st-info"><?= esc(str_replace('_', ' ', (string) $detail['status_pendaftaran'])) ?></span>
         <span class="badge-gray"><?= esc($detail['kategori_pendaftar'] === 'LAMA' ? 'Mahasantri Lama' : 'Mahasantri Baru') ?></span>
+        <?php if (! empty($detail['is_simulasi'])): ?>
+            <span class="badge-warning">DATA SIMULASI</span>
+        <?php endif; ?>
         <span class="badge-gray"><?= esc((string) $detail['jenis_asrama']) ?></span>
     </div>
 </div>
@@ -133,6 +136,42 @@
                 <?php endif; ?>
             </dd>
         </dl>
+        <?php if ($pembatalan): ?>
+            <div class="alert-danger-box" style="margin-top:16px;">
+                <strong>Riwayat pembatalan</strong>
+                <p class="muted-sm">
+                    <?= esc((string) $pembatalan['waktu_pembatalan']) ?> • <?= esc((string) $pembatalan['pemicu']) ?><br>
+                    <?= esc((string) $pembatalan['alasan']) ?>
+                </p>
+            </div>
+        <?php endif; ?>
+        <?php if (! empty($penempatanRiwayat)): ?>
+            <h4>Riwayat Perubahan Kamar</h4>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Gedung / Kamar</th>
+                            <th>Tanggal Masuk</th>
+                            <th>Tanggal Keluar</th>
+                            <th>Status</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($penempatanRiwayat as $riwayat): ?>
+                            <tr>
+                                <td><?= esc((string) $riwayat['nama_gedung']) ?> / <?= esc((string) $riwayat['nomor_kamar']) ?></td>
+                                <td><?= esc((string) $riwayat['tgl_masuk']) ?></td>
+                                <td><?= esc((string) ($riwayat['tgl_keluar'] ?: '-')) ?></td>
+                                <td><?= esc((string) $riwayat['status_penempatan']) ?></td>
+                                <td><?= esc((string) ($riwayat['keterangan'] ?: '-')) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 <?= $this->endSection() ?>

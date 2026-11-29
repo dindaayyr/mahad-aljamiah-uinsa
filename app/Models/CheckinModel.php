@@ -17,6 +17,7 @@ class CheckinModel extends Model
         'dok_bukti_pendaftaran',
         'dok_surat_pernyataan',
         'dok_bukti_pembayaran',
+        'dok_pasfoto',
         'waktu_checkin',
     ];
     protected $useTimestamps = false;

@@ -56,7 +56,8 @@ class PendaftarPengurusController extends BaseController
                 ), 0) AS total_terbayar
             ')
             ->join('mahasantri', 'mahasantri.id_mahasantri = pendaftaran.id_mahasantri', 'inner')
-            ->join('periode_pendaftaran', 'periode_pendaftaran.id_periode = pendaftaran.id_periode', 'inner');
+            ->join('periode_pendaftaran', 'periode_pendaftaran.id_periode = pendaftaran.id_periode', 'inner')
+            ->where('pendaftaran.is_simulasi', 0);
 
         if ($q !== '') {
             $builder->groupStart()
@@ -85,9 +86,9 @@ class PendaftarPengurusController extends BaseController
         $pendaftarList = $builder->orderBy('pendaftaran.waktu_daftar', 'DESC')->paginate($perPage, 'pendaftar');
         $pager         = $this->pendaftaranModel->pager;
 
-        $totalSemua = (int) $this->pendaftaranModel->countAllResults();
-        $totalBaru  = (int) $this->pendaftaranModel->where('kategori_pendaftar', 'BARU')->countAllResults();
-        $totalLama  = (int) $this->pendaftaranModel->where('kategori_pendaftar', 'LAMA')->countAllResults();
+        $totalSemua = (int) $this->pendaftaranModel->where('is_simulasi', 0)->countAllResults();
+        $totalBaru  = (int) $this->pendaftaranModel->where('is_simulasi', 0)->where('kategori_pendaftar', 'BARU')->countAllResults();
+        $totalLama  = (int) $this->pendaftaranModel->where('is_simulasi', 0)->where('kategori_pendaftar', 'LAMA')->countAllResults();
 
         return view('pengurus/data_pendaftar', [
             'title'         => 'Data Pendaftar - Ma\'had Al-Jami\'ah UINSA',
@@ -128,11 +129,25 @@ class PendaftarPengurusController extends BaseController
                 ->findAll();
         }
 
-        $penempatan = \Config\Database::connect()->table('penempatan_kamar')
+        $db = \Config\Database::connect();
+        $penempatanRiwayat = $db->table('penempatan_kamar')
             ->select('penempatan_kamar.*, kamar.nomor_kamar, kamar.lantai, gedung.nama_gedung')
             ->join('kamar', 'kamar.id_kamar = penempatan_kamar.id_kamar', 'inner')
             ->join('gedung', 'gedung.id_gedung = kamar.id_gedung', 'inner')
             ->where('penempatan_kamar.id_pendaftaran', $idPendaftaran)
+            ->orderBy('penempatan_kamar.id_penempatan', 'DESC')
+            ->get()
+            ->getResultArray();
+        $penempatan = null;
+        foreach ($penempatanRiwayat as $item) {
+            if ($item['tgl_keluar'] === null && $item['status_penempatan'] === 'AKTIF') {
+                $penempatan = $item;
+                break;
+            }
+        }
+        $penempatan = $penempatan ?? ($penempatanRiwayat[0] ?? null);
+        $pembatalan = $db->table('pembatalan')
+            ->where('id_pendaftaran', $idPendaftaran)
             ->get()
             ->getRowArray();
 
@@ -146,6 +161,8 @@ class PendaftarPengurusController extends BaseController
             'totalTerbayar' => $totalTerbayar,
             'sisaTagihan'   => max(0.0, (float) $detail['total_tagihan'] - $totalTerbayar),
             'penempatan'    => $penempatan,
+            'penempatanRiwayat' => $penempatanRiwayat,
+            'pembatalan'    => $pembatalan,
             'tabAktif'      => (string) ($this->request->getGet('tab') ?: 'data-diri'),
         ]);
     }

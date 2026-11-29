@@ -16,6 +16,9 @@ foreach ($qList as $item) {
     $totalTerpakaiSlot += (int) ($item['terpakai'] ?? 0);
 }
 $totalSisaSlot = max(0, $totalKuotaSlot - $totalTerpakaiSlot);
+$persentaseKuotaTerpakai = $totalKuotaSlot > 0
+    ? (int) round(min(100, ($totalTerpakaiSlot / $totalKuotaSlot) * 100))
+    : 0;
 
 $exportQuery = http_build_query(array_filter([
     'q'        => $f['q'] ?? '',
@@ -63,6 +66,10 @@ $exportQuery = http_build_query(array_filter([
             <?= $totalTerpakaiSlot ?> / <?= $totalKuotaSlot ?>
         </div>
         <div class="form-hint">Sisa slot tersedia saat ini: <strong><?= $totalSisaSlot ?></strong></div>
+        <div class="progress-bar" role="progressbar" aria-label="Persentase kuota terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $persentaseKuotaTerpakai ?>" style="margin-top:10px;">
+            <div class="progress-fill" style="width:<?= $persentaseKuotaTerpakai ?>%;"></div>
+        </div>
+        <div class="form-hint"><?= $persentaseKuotaTerpakai ?>% kuota terpakai</div>
     </div>
 
     <div class="card-box">
@@ -77,32 +84,136 @@ $exportQuery = http_build_query(array_filter([
     </div>
 </div>
 
+<div class="grid-4" style="margin-bottom:20px;">
+    <div class="card-box">
+        <div class="form-hint">MAHASANTRI MUKIM RESMI</div>
+        <div style="font-size:24px;font-weight:700;margin:6px 0;"><?= (int) ($totalMukimResmi ?? 0) ?></div>
+        <a href="<?= site_url('pengurus/mukim') ?>" class="form-hint">Lihat data mukim</a>
+    </div>
+    <div class="card-box">
+        <div class="form-hint">GEDUNG / KAPASITAS GEDUNG</div>
+        <div style="font-size:24px;font-weight:700;margin:6px 0;"><?= (int) ($jumlahGedung ?? 0) ?> / <?= (int) ($kapasitasGedung ?? 0) ?></div>
+        <a href="<?= site_url('pengurus/gedung') ?>" class="form-hint">Kelola gedung</a>
+    </div>
+    <div class="card-box">
+        <div class="form-hint">KAMAR TERSEDIA / PENUH</div>
+        <div style="font-size:24px;font-weight:700;margin:6px 0;"><?= (int) ($kamarTersedia ?? 0) ?> / <?= (int) ($kamarPenuh ?? 0) ?></div>
+        <div class="form-hint"><?= (int) ($jumlahKamar ?? 0) ?> kamar • Kapasitas kamar <?= (int) ($kapasitasKamar ?? 0) ?></div>
+    </div>
+    <div class="card-box">
+        <div class="form-hint">STATUS PEMBAYARAN TERVERIFIKASI</div>
+        <div style="font-size:24px;font-weight:700;margin:6px 0;"><?= (int) (($statusPembayaran ?? [])['TERVERIFIKASI'] ?? 0) ?></div>
+        <div class="form-hint">Tercatat dari pembayaran aktual</div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+    <?php foreach (($waveStats ?? []) as $wave): ?>
+        <section class="card-box">
+            <div class="flex-between" style="gap:12px;flex-wrap:wrap;">
+                <h2 style="margin:0;font-size:17px;"><?= esc((string) $wave['periode']['nama_periode']) ?></h2>
+                <span class="badge badge-neutral"><?= esc(str_replace('_', ' ', (string) $wave['status_tampilan'])) ?></span>
+            </div>
+            <div class="grid-3" style="margin:14px 0 10px;">
+                <div>
+                    <div class="form-hint">Pendaftar aktual</div>
+                    <strong><?= (int) $wave['total'] ?></strong>
+                </div>
+                <div>
+                    <div class="form-hint">Aktif / Mukim resmi</div>
+                    <strong><?= (int) $wave['aktif'] ?> / <?= (int) $wave['mukim'] ?></strong>
+                </div>
+                <div>
+                    <div class="form-hint">Simulasi terpisah</div>
+                    <strong><?= (int) $wave['simulasi'] ?></strong>
+                </div>
+            </div>
+            <div class="form-hint">Kuota aktual: <?= (int) $wave['terpakai'] ?> terisi / <?= (int) $wave['kuota'] ?> total • Sisa <?= (int) $wave['sisa'] ?></div>
+            <div class="progress-bar" role="progressbar" aria-label="<?= esc('Kuota aktual ' . $wave['periode']['nama_periode']) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $wave['persentase'] ?>" style="margin-top:8px;">
+                <div class="progress-fill" style="width:<?= (int) $wave['persentase'] ?>%;"></div>
+            </div>
+            <?php if ((int) $wave['simulasi'] > 0): ?>
+                <p class="form-hint" style="margin:8px 0 0;">Data demo tidak termasuk kuota, transaksi, atau jumlah pendaftar aktual.</p>
+            <?php endif; ?>
+        </section>
+    <?php endforeach; ?>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+    <section class="card-box">
+        <h2 style="margin:0 0 12px;font-size:17px;">Grafik Pendaftaran Mingguan</h2>
+        <?php if (empty($trenPendaftaran)): ?>
+            <p class="form-hint">Belum ada data pendaftaran aktual untuk grafik.</p>
+        <?php else: ?>
+            <div style="display:flex;align-items:flex-end;gap:12px;min-height:145px;overflow-x:auto;padding:8px 0;">
+                <?php foreach ($trenPendaftaran as $minggu): ?>
+                    <?php $tinggi = max(8, (int) round(((int) $minggu['jumlah'] / max(1, (int) $maxTrenPendaftaran)) * 100)); ?>
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:48px;height:130px;" aria-label="<?= esc('Minggu ' . $minggu['minggu'] . ': ' . $minggu['jumlah'] . ' pendaftar') ?>">
+                        <strong class="form-hint"><?= (int) $minggu['jumlah'] ?></strong>
+                        <div style="width:28px;height:<?= $tinggi ?>%;min-height:8px;border-radius:6px 6px 2px 2px;background:var(--mahad-primary);"></div>
+                        <small class="form-hint"><?= esc((string) $minggu['minggu']) ?></small>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+    <section class="card-box">
+        <h2 style="margin:0 0 12px;font-size:17px;">Ringkasan Status Pembayaran</h2>
+        <div class="grid-2">
+            <?php foreach (($statusPembayaran ?? []) as $statusBayar => $jumlahBayar): ?>
+                <div class="card-metric">
+                    <div class="form-hint"><?= esc(str_replace('_', ' ', (string) $statusBayar)) ?></div>
+                    <strong style="font-size:20px;"><?= (int) $jumlahBayar ?></strong>
+                </div>
+            <?php endforeach; ?>
+            <?php if (empty($statusPembayaran)): ?>
+                <p class="form-hint">Belum ada transaksi pembayaran aktual.</p>
+            <?php endif; ?>
+        </div>
+    </section>
+</div>
+
 <!-- Rincian Kuota per Kategori & Asrama -->
 <div class="card-box" style="margin-bottom:20px;">
-    <h2 style="margin:0 0 12px;font-size:17px;">Rincian Kuota per Jalur & Jenis Kelamin</h2>
+    <h2 style="margin:0 0 4px;font-size:17px;">Rincian Kuota per Jalur & Jenis Kelamin</h2>
+    <p style="margin:0 0 12px;font-size:12px;color:var(--mahad-muted);">
+        Kuota dihitung <strong>gabungan Gelombang I &amp; II</strong>. Angka terisi mencakup seluruh pendaftar aktif dari kedua gelombang.
+    </p>
     <div style="overflow-x:auto;">
         <table class="table-mahad">
             <thead>
                 <tr>
                     <th>Kategori</th>
                     <th>Jenis Kelamin</th>
-                    <th>Kuota</th>
-                    <th>Terpakai</th>
+                    <th>Kapasitas Total</th>
+                    <th>Terisi G-I</th>
+                    <th>Terisi G-II</th>
+                    <th>Total Terisi</th>
                     <th>Sisa</th>
+                    <th>Persentase</th>
                     <th>Status</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($qList)): ?>
-                    <tr><td colspan="6">Data kuota belum tersedia.</td></tr>
+                    <tr><td colspan="9">Data kuota belum tersedia.</td></tr>
                 <?php else: ?>
                     <?php foreach ($qList as $q): ?>
                         <tr>
                             <td><strong><?= esc($q['kategori_pendaftar']) ?></strong></td>
                             <td><?= esc($q['jenis_asrama']) ?></td>
-                            <td><?= (int) $q['jumlah_kuota'] ?></td>
-                            <td><?= (int) $q['terpakai'] ?></td>
+                            <td><strong><?= (int) $q['jumlah_kuota'] ?></strong></td>
+                            <td><?= (int) ($q['terpakai_sebelumnya'] ?? 0) ?></td>
+                            <td><?= (int) ($q['terpakai_periode_ini'] ?? 0) ?></td>
+                            <td><strong><?= (int) $q['terpakai'] ?></strong></td>
                             <td><strong><?= (int) $q['sisa'] ?></strong></td>
+                            <td>
+                                <?php $persen = min(100, max(0, (int) ($q['persentase_terisi'] ?? 0))); ?>
+                                <?= $persen ?>%
+                                <div class="progress-bar" role="progressbar" aria-label="<?= esc('Kuota terpakai ' . $q['kategori_pendaftar'] . ' ' . $q['jenis_asrama']) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $persen ?>" style="min-width:72px;margin-top:4px;">
+                                    <div class="progress-fill" style="width:<?= $persen ?>%;"></div>
+                                </div>
+                            </td>
                             <td>
                                 <span class="badge <?= ! empty($q['terbuka']) ? 'badge-success' : 'badge-danger' ?>">
                                     <?= esc($q['label_status']) ?>
@@ -120,7 +231,7 @@ $exportQuery = http_build_query(array_filter([
 <div class="card-box" style="margin-bottom:20px;">
     <h2 style="margin:0 0 12px;font-size:17px;">Daftar Pendaftar (<?= count($pendaftar) ?>)</h2>
 
-    <form action="<?= site_url('pengurus/dashboard') ?>" method="get" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;margin-bottom:16px;align-items:end;">
+    <form class="dashboard-filter-form" action="<?= site_url('pengurus/dashboard') ?>" method="get" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;margin-bottom:16px;align-items:end;">
         <div>
             <label class="form-label" for="q">Cari (No. Reg / Nama / NIM / Email)</label>
             <input type="text" id="q" name="q" value="<?= esc((string) ($f['q'] ?? '')) ?>" placeholder="Ketik kata kunci..." class="form-control">
@@ -145,7 +256,7 @@ $exportQuery = http_build_query(array_filter([
             <label class="form-label" for="status">Status</label>
             <select id="status" name="status" class="form-select">
                 <option value="">Semua Status</option>
-                <?php foreach (['TERDAFTAR' => 'Terdaftar', 'SLOT_TENTATIF' => 'Slot Tentatif', 'LUNAS' => 'Lunas', 'MUKIM_RESMI' => 'Mukim Resmi', 'DIBATALKAN' => 'Dibatalkan'] as $stOpt => $stLabel): ?>
+                <?php foreach (['TERDAFTAR' => 'Terdaftar', 'SLOT_TENTATIF' => 'Slot Tentatif', 'LUNAS' => 'Lunas', 'MUKIM_RESMI' => 'Mukim Resmi', 'TIDAK_MUKIM' => 'Tidak Mukim', 'DIBATALKAN' => 'Dibatalkan'] as $stOpt => $stLabel): ?>
                     <option value="<?= $stOpt ?>" <?= ($f['status'] ?? '') === $stOpt ? 'selected' : '' ?>><?= esc($stLabel) ?></option>
                 <?php endforeach; ?>
             </select>

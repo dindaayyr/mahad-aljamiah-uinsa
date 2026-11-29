@@ -33,9 +33,9 @@
         <p class="metric-sub">Pembayaran terverifikasi</p>
     </div>
     <div class="card-metric">
-        <small class="muted">PENDAFTAR TERJAMIN</small>
+        <small class="muted">PENDAFTAR AKTIF MENGISI KUOTA</small>
         <div class="metric-big text-green"><?= (int) $ringkasan['total_terisi'] ?></div>
-        <p class="metric-sub">Lunas + Slot Tentatif</p>
+        <p class="metric-sub">Terdaftar, Slot Tentatif, Lunas, dan Mukim Resmi</p>
     </div>
     <div class="card-metric">
         <small class="muted">TOTAL LUNAS</small>
@@ -46,6 +46,22 @@
         <small class="muted">SISA TAGIHAN</small>
         <div class="metric-big text-warn">Rp <?= number_format((float) $ringkasan['sisa_tagihan'], 0, ',', '.') ?></div>
         <p class="metric-sub">Cicilan belum dilunasi</p>
+    </div>
+</div>
+
+<div class="card-box mb-20">
+    <div class="flex-between">
+        <div>
+            <strong>Ringkasan kuota periode</strong>
+            <p class="metric-sub">
+                Total <?= (int) $ringkasan['total_kuota'] ?> • Terisi <?= (int) $ringkasan['total_terisi'] ?> •
+                Tersisa <?= (int) $ringkasan['total_sisa_kuota'] ?>
+            </p>
+        </div>
+        <strong><?= (int) $ringkasan['persentase_kuota'] ?>%</strong>
+    </div>
+    <div class="progress-bar mt-12" role="progressbar" aria-label="Persentase kuota periode terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $ringkasan['persentase_kuota'] ?>">
+        <div class="progress-fill" style="width:<?= (int) $ringkasan['persentase_kuota'] ?>%;"></div>
     </div>
 </div>
 
@@ -69,9 +85,12 @@
             <thead>
                 <tr>
                     <th>Kategori</th>
+                    <th>Total Kuota</th>
                     <th>Lunas</th>
                     <th>Slot Tentatif</th>
                     <th>Total Terisi</th>
+                    <th>Sisa</th>
+                    <th>Persentase</th>
                     <th>Dana Masuk</th>
                 </tr>
             </thead>
@@ -79,9 +98,17 @@
                 <?php foreach ($rows as $r): ?>
                     <tr>
                         <td><strong><?= esc((string) $r['kategori_label']) ?></strong></td>
+                        <td><?= (int) $r['jumlah_kuota'] ?></td>
                         <td><?= (int) $r['jumlah_lunas'] ?></td>
                         <td><?= (int) $r['jumlah_tentatif'] ?></td>
                         <td><strong><?= (int) $r['jumlah_terisi'] ?></strong></td>
+                        <td><?= (int) $r['sisa_kuota'] ?></td>
+                        <td>
+                            <?= (int) $r['persentase'] ?>%
+                            <div class="progress-bar" role="progressbar" aria-label="<?= esc('Kuota terpakai kategori ' . $r['kategori_label']) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $r['persentase'] ?>" style="min-width:72px;margin-top:4px;">
+                                <div class="progress-fill" style="width:<?= (int) $r['persentase'] ?>%;"></div>
+                            </div>
+                        </td>
                         <td><strong>Rp <?= number_format((float) $r['dana_masuk'], 0, ',', '.') ?></strong></td>
                     </tr>
                 <?php endforeach; ?>

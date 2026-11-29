@@ -12,25 +12,36 @@ class LaporanExportService
         $lines[] = $this->csvRow(['Dicetak Pada', date('d M Y H:i') . ' WIB']);
         $lines[] = $this->csvRow(['Keterangan', 'Dana yang masuk merupakan penerimaan UIN Sunan Ampel Surabaya']);
         $lines[] = '';
-        $lines[] = $this->csvRow(['Kategori', 'LUNAS', 'SLOT_TENTATIF', 'Terisi', 'Dana Masuk (Rp)']);
+        $lines[] = $this->csvRow(['Kategori', 'Total Kuota', 'LUNAS', 'SLOT_TENTATIF', 'Terisi', 'Sisa Kuota', 'Persentase Terisi', 'Dana Masuk (Rp)']);
 
         foreach ($rows as $r) {
             $lines[] = $this->csvRow([
                 $r['kategori_label'],
+                (int) $r['jumlah_kuota'],
                 (int) $r['jumlah_lunas'],
                 (int) $r['jumlah_tentatif'],
                 (int) $r['jumlah_terisi'],
+                (int) $r['sisa_kuota'],
+                (int) $r['persentase'] . '%',
                 number_format((float) $r['dana_masuk'], 0, ',', '.'),
             ]);
         }
 
         $lines[] = $this->csvRow([
             'Total',
+            (int) ($ringkasan['total_kuota'] ?? 0),
             (int) ($ringkasan['total_lunas'] ?? 0),
             (int) ($ringkasan['total_tentatif'] ?? 0),
             (int) ($ringkasan['total_terisi'] ?? 0),
+            (int) ($ringkasan['total_sisa_kuota'] ?? 0),
+            (int) ($ringkasan['persentase_kuota'] ?? 0) . '%',
             number_format((float) ($ringkasan['total_dana_masuk'] ?? 0), 0, ',', '.'),
         ]);
+        $lines[] = '';
+        $lines[] = $this->csvRow(['Total Kuota', (int) ($ringkasan['total_kuota'] ?? 0)]);
+        $lines[] = $this->csvRow(['Kuota Terisi', (int) ($ringkasan['total_terisi'] ?? 0)]);
+        $lines[] = $this->csvRow(['Sisa Kuota', (int) ($ringkasan['total_sisa_kuota'] ?? 0)]);
+        $lines[] = $this->csvRow(['Persentase Kuota Terisi', (int) ($ringkasan['persentase_kuota'] ?? 0) . '%']);
         $lines[] = '';
         $lines[] = $this->csvRow(['Total Status Lunas', 'Rp ' . number_format((float) ($ringkasan['dana_lunas'] ?? 0), 0, ',', '.')]);
         $lines[] = $this->csvRow(['Penerimaan Slot Tentatif', 'Rp ' . number_format((float) ($ringkasan['dana_tentatif'] ?? 0), 0, ',', '.')]);
@@ -45,9 +56,12 @@ class LaporanExportService
         foreach ($rows as $r) {
             $htmlRows .= '<tr>'
                 . '<td style="padding:8px;border:1px solid #d1d5db;">' . htmlspecialchars($r['kategori_label'], ENT_QUOTES, 'UTF-8') . '</td>'
+                . '<td style="padding:8px;border:1px solid #d1d5db;text-align:right;">' . (int) $r['jumlah_kuota'] . '</td>'
                 . '<td style="padding:8px;border:1px solid #d1d5db;text-align:right;">' . (int) $r['jumlah_lunas'] . '</td>'
                 . '<td style="padding:8px;border:1px solid #d1d5db;text-align:right;">' . (int) $r['jumlah_tentatif'] . '</td>'
                 . '<td style="padding:8px;border:1px solid #d1d5db;text-align:right;">' . (int) $r['jumlah_terisi'] . '</td>'
+                . '<td style="padding:8px;border:1px solid #d1d5db;text-align:right;">' . (int) $r['sisa_kuota'] . '</td>'
+                . '<td style="padding:8px;border:1px solid #d1d5db;text-align:right;">' . (int) $r['persentase'] . '%</td>'
                 . '<td style="padding:8px;border:1px solid #d1d5db;text-align:right;">Rp ' . number_format((float) $r['dana_masuk'], 0, ',', '.') . '</td>'
                 . '</tr>';
         }
@@ -91,9 +105,12 @@ class LaporanExportService
     <thead>
       <tr>
         <th>Kategori</th>
+        <th class="num">Kuota</th>
         <th class="num">Lunas</th>
         <th class="num">Slot Tentatif</th>
         <th class="num">Terisi</th>
+        <th class="num">Sisa Kuota</th>
+        <th class="num">Terisi (%)</th>
         <th class="num">Dana Masuk</th>
       </tr>
     </thead>
@@ -101,9 +118,12 @@ class LaporanExportService
       {$htmlRows}
       <tr style="font-weight:bold;background:#f9fafb;">
         <td style="padding:8px;border:1px solid #d1d5db;">Total</td>
+        <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">{$ringkasan['total_kuota']}</td>
         <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">{$totalLunas}</td>
         <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">{$totalTentatif}</td>
         <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">{$totalTerisi}</td>
+        <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">{$ringkasan['total_sisa_kuota']}</td>
+        <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">{$ringkasan['persentase_kuota']}%</td>
         <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">Rp {$totalDanaMasuk}</td>
       </tr>
     </tbody>

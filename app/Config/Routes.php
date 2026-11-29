@@ -65,10 +65,13 @@ $routes->group('pengurus', ['filter' => ['mahadAuth', 'mahadRole:PENGURUS']], st
     $routes->post('check-in/tempatkan', 'AsramaPengurusController::tempatkan');
     $routes->get('mukim', 'AsramaPengurusController::mukim');
     $routes->post('mukim/ubah-status', 'AsramaPengurusController::ubahStatusMukim');
+    $routes->post('mukim/pindah-kamar', 'AsramaPengurusController::pindahKamar');
     $routes->get('okupansi', 'AsramaPengurusController::okupansi');
     $routes->get('laporan', 'LaporanPengurusController::index');
     $routes->get('laporan/export/(:alpha)', 'LaporanPengurusController::export/$1');
     $routes->get('pengaturan', 'PengaturanPengurusController::index');
     $routes->post('pengaturan/simpan', 'PengaturanPengurusController::simpan');
+    $routes->post('pengaturan/simpan-tanggal', 'PengaturanPengurusController::simpanTanggal');
+    $routes->post('pengaturan/tambah-periode', 'PengaturanPengurusController::tambahPeriode');
     $routes->get('audit-trail', 'AuditTrailController::index');
 });

@@ -22,6 +22,7 @@ class PendaftaranModel extends Model
         'total_tagihan',
         'skema_pembayaran',
         'status_pendaftaran',
+        'is_simulasi',
         'waktu_daftar',
         'batas_pembayaran_pertama',
         'waktu_slot_tentatif',

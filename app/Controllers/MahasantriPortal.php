@@ -187,22 +187,61 @@ class MahasantriPortal extends BaseController
             ? $alasanInput
             : 'Dibatalkan secara mandiri oleh calon mahasantri melalui portal';
 
-        $totalDibayar = (float) ($data['total_terverifikasi'] ?? 0);
         $now = date('Y-m-d H:i:s');
         $idPengguna = (int) session()->get('id_pengguna');
 
         $db = \Config\Database::connect();
         $db->transStart();
 
-        $this->pendaftaranModel->update($idPendaftaran, [
-            'status_pendaftaran' => 'DIBATALKAN',
-        ]);
+        $idMahasantri = (int) $data['mahasantri']['id_mahasantri'];
+        $db->query(
+            'UPDATE ' . $db->prefixTable('pendaftaran')
+                . ' SET status_pendaftaran = status_pendaftaran WHERE id_pendaftaran = ? AND id_mahasantri = ?',
+            [$idPendaftaran, $idMahasantri]
+        );
+        $pendaftaranTerkini = $db->table('pendaftaran')
+            ->where('id_pendaftaran', $idPendaftaran)
+            ->where('id_mahasantri', $idMahasantri)
+            ->get()
+            ->getRowArray();
 
-        if (! empty($data['va'])) {
-            $this->vaModel->update((int) $data['va']['id_va'], [
-                'status_va' => 'NONAKTIF',
-            ]);
+        if (! $pendaftaranTerkini) {
+            $db->transRollback();
+            return redirect()->to('mahasantri/status')->with('error', 'Data pendaftaran tidak ditemukan.');
         }
+
+        $statusSaatIni = (string) $pendaftaranTerkini['status_pendaftaran'];
+        if (in_array($statusSaatIni, ['DIBATALKAN', 'MUKIM_RESMI'], true)) {
+            $db->transRollback();
+            return redirect()->to('mahasantri/status')
+                ->with('error', $statusSaatIni === 'DIBATALKAN'
+                    ? 'Pendaftaran ini sudah dibatalkan.'
+                    : 'Pendaftaran dengan status MUKIM_RESMI tidak dapat dibatalkan.');
+        }
+
+        $db->table('pendaftaran')
+            ->where('id_pendaftaran', $idPendaftaran)
+            ->where('status_pendaftaran', $statusSaatIni)
+            ->update(['status_pendaftaran' => 'DIBATALKAN']);
+
+        if ($db->affectedRows() !== 1) {
+            $db->transRollback();
+            return redirect()->to('mahasantri/status')
+                ->with('error', 'Status pendaftaran berubah. Muat ulang halaman sebelum mencoba lagi.');
+        }
+
+        $totalBayarRow = $db->table('pembayaran pb')
+            ->selectSum('pb.nominal', 'total')
+            ->join('virtual_account va', 'va.id_va = pb.id_va')
+            ->where('va.id_pendaftaran', $idPendaftaran)
+            ->where('pb.status_pembayaran', 'TERVERIFIKASI')
+            ->get()
+            ->getRowArray();
+        $totalDibayar = (float) ($totalBayarRow['total'] ?? 0);
+
+        $db->table('virtual_account')
+            ->where('id_pendaftaran', $idPendaftaran)
+            ->update(['status_va' => 'NONAKTIF']);
 
         $existingCancel = $this->pembatalanModel->where('id_pendaftaran', $idPendaftaran)->first();
         $cancelPayload = [

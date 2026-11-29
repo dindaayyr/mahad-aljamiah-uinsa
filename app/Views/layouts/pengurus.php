@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= esc($title ?? 'SIM Pengurus - Ma\'had Al-Jami\'ah') ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/theme.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/css/layout.css') ?>">
 </head>
@@ -13,7 +16,7 @@
     $uri = service('uri');
     $seg2 = (string) ($uri->getSegment(2) ?? '');
     $namaPengurus = (string) ($session->get('nama_lengkap') ?? 'Pengurus Ma\'had');
-    $labelPeriode = (string) ($labelPeriode ?? 'Gelombang I · TA 2026/2027');
+    $labelPeriode = (string) ($labelPeriode ?? 'Periode belum dipilih');
     ?>
     <div class="admin-shell">
         <aside class="admin-sidebar">

@@ -8,6 +8,7 @@ $d = is_array($draft ?? null) ? $draft : [];
 $files = is_array($uploadedFiles ?? null) ? $uploadedFiles : [];
 $errs = is_array($fileErrors ?? null) ? $fileErrors : [];
 $kuotaPenuhInfo = session()->getFlashdata('kuota_penuh_info');
+$kuotaRingkasan = is_array($kuota ?? null) ? $kuota : [];
 
 $stepsMeta = [
     1 => ['title' => 'Akses Akun', 'sub' => 'Kredensial login & email'],
@@ -54,7 +55,7 @@ $stepsMeta = [
     </div>
 <?php endif; ?>
 
-<div style="display:grid;grid-template-columns:270px 1fr;gap:22px;align-items:start;">
+<div class="registration-layout" style="display:grid;grid-template-columns:270px 1fr;gap:22px;align-items:start;">
     <div>
         <div class="card-box" style="margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:6px;">
@@ -126,6 +127,23 @@ $stepsMeta = [
                     <p style="color:var(--mahad-muted);font-size:13px;margin:0 0 18px;">
                         Lengkapi identitas diri, pilihan jenis kelamin/asrama (Putra atau Putri), serta data akademik UINSA.
                     </p>
+                    <div class="grid-2 mb-12">
+                        <?php foreach (['PUTRA', 'PUTRI'] as $asrama):
+                            $slot = $kuotaRingkasan[$jalur . '_' . $asrama] ?? ['jumlah_kuota' => 0, 'terpakai' => 0, 'sisa' => 0, 'persentase_terisi' => 0];
+                            $persen = min(100, max(0, (int) $slot['persentase_terisi']));
+                        ?>
+                            <div class="summary-box">
+                                <div class="flex-between">
+                                    <strong>Kuota <?= ucfirst(strtolower($asrama)) ?></strong>
+                                    <span class="muted-sm"><?= $persen ?>%</span>
+                                </div>
+                                <div class="muted-sm">Total <?= (int) $slot['jumlah_kuota'] ?> • Terisi <?= (int) $slot['terpakai'] ?> • Sisa <?= (int) $slot['sisa'] ?></div>
+                                <div class="progress-bar mt-12" role="progressbar" aria-label="<?= esc('Kuota ' . strtolower($asrama) . ' terpakai') ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $persen ?>">
+                                    <div class="progress-fill" style="width:<?= $persen ?>%;"></div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                     <div class="grid-2">
                         <div class="form-group">
                             <label class="form-label" for="nama_lengkap">Nama lengkap *</label>
