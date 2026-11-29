@@ -153,6 +153,23 @@ class AsramaPengurusController extends BaseController
             return redirect()->to('/pengurus/gedung')->with('error', 'Data gedung tidak lengkap atau tidak valid.');
         }
 
+        // Validasi duplikasi kode gedung atau nama gedung
+        $builderKode = $this->gedungModel->where('kode_gedung', $kodeGedung);
+        if ($idGedung > 0) {
+            $builderKode->where('id_gedung !=', $idGedung);
+        }
+        if ($builderKode->first()) {
+            return redirect()->to('/pengurus/gedung')->with('error', 'Kode gedung "' . $kodeGedung . '" sudah digunakan. Gunakan kode gedung lain.');
+        }
+
+        $builderNama = $this->gedungModel->where('nama_gedung', $namaGedung);
+        if ($idGedung > 0) {
+            $builderNama->where('id_gedung !=', $idGedung);
+        }
+        if ($builderNama->first()) {
+            return redirect()->to('/pengurus/gedung')->with('error', 'Nama gedung "' . $namaGedung . '" sudah ada. Gunakan nama gedung lain.');
+        }
+
         $terisiGedung = $this->getTerisiPerGedung();
         $terisiSaatIni = $idGedung > 0 ? ($terisiGedung[$idGedung] ?? 0) : 0;
         if ($kapasitasTotal < $terisiSaatIni) {
@@ -331,6 +348,17 @@ class AsramaPengurusController extends BaseController
         if ($nomorKamar === '' || $lantai <= 0 || $lantai > (int) $gedung['jumlah_lantai'] || $kapasitas <= 0) {
             return redirect()->to('/pengurus/kamar?gedung_id=' . $idGedung)
                 ->with('error', 'Periksa nomor kamar, lantai (maks. ' . $gedung['jumlah_lantai'] . '), dan kapasitas kamar.');
+        }
+
+        // Validasi duplikasi nomor kamar dalam gedung yang sama
+        $builderKamar = $this->kamarModel->where('id_gedung', $idGedung)
+            ->where('nomor_kamar', $nomorKamar);
+        if ($idKamar > 0) {
+            $builderKamar->where('id_kamar !=', $idKamar);
+        }
+        if ($builderKamar->first()) {
+            return redirect()->to('/pengurus/kamar?gedung_id=' . $idGedung)
+                ->with('error', 'Nomor kamar "' . $nomorKamar . '" sudah ada di ' . $gedung['nama_gedung'] . '. Gunakan nomor kamar yang lain.');
         }
 
         $totalKapKamarLain = $this->getTotalKapasitasKamarGedung($idGedung, $idKamar > 0 ? $idKamar : null);
