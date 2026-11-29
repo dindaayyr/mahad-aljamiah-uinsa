@@ -27,6 +27,82 @@
         });
     });
 
+    // Helper Draggable Modal
+    function makeDraggable(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+        const card = modal.querySelector('.modal-card');
+        const header = modal.querySelector('.modal-header-draggable');
+        if (!card || !header) return;
+
+        let startX = 0, startY = 0, initLeft = 0, initTop = 0;
+
+        function onPointerDown(e) {
+            if (e.target.closest('button, a, input, select, textarea')) return;
+            e.preventDefault();
+
+            const isTouch = e.type === 'touchstart';
+            const pageX = isTouch ? e.touches[0].clientX : e.clientX;
+            const pageY = isTouch ? e.touches[0].clientY : e.clientY;
+
+            startX = pageX;
+            startY = pageY;
+
+            const rect = card.getBoundingClientRect();
+            initLeft = rect.left;
+            initTop = rect.top;
+
+            card.style.position = 'fixed';
+            card.style.margin = '0';
+            card.style.left = initLeft + 'px';
+            card.style.top = initTop + 'px';
+
+            if (isTouch) {
+                document.addEventListener('touchmove', onPointerMove, { passive: false });
+                document.addEventListener('touchend', onPointerUp);
+            } else {
+                document.addEventListener('mousemove', onPointerMove);
+                document.addEventListener('mouseup', onPointerUp);
+            }
+        }
+
+        function onPointerMove(e) {
+            const isTouch = e.type === 'touchmove';
+            if (isTouch) e.preventDefault();
+            const clientX = isTouch ? e.touches[0].clientX : e.clientX;
+            const clientY = isTouch ? e.touches[0].clientY : e.clientY;
+
+            const dx = clientX - startX;
+            const dy = clientY - startY;
+
+            const maxLeft = Math.max(10, window.innerWidth - card.offsetWidth - 10);
+            const maxTop = Math.max(10, window.innerHeight - 60);
+
+            const newLeft = Math.max(10, Math.min(maxLeft, initLeft + dx));
+            const newTop = Math.max(10, Math.min(maxTop, initTop + dy));
+
+            card.style.left = newLeft + 'px';
+            card.style.top = newTop + 'px';
+        }
+
+        function onPointerUp(e) {
+            const isTouch = e.type === 'touchend';
+            if (isTouch) {
+                document.removeEventListener('touchmove', onPointerMove);
+                document.removeEventListener('touchend', onPointerUp);
+            } else {
+                document.removeEventListener('mousemove', onPointerMove);
+                document.removeEventListener('mouseup', onPointerUp);
+            }
+        }
+
+        header.addEventListener('mousedown', onPointerDown);
+        header.addEventListener('touchstart', onPointerDown, { passive: false });
+    }
+
+    makeDraggable('modalGedung');
+    makeDraggable('modalKamar');
+
     // Modal Tambah / Edit / Hapus Gedung
     const modalGedung = document.getElementById('modalGedung');
     const btnOpenTambahGedung = document.getElementById('btnOpenTambahGedung');
