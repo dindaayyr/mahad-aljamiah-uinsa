@@ -233,12 +233,15 @@
     .grid-4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
     .grid-3 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
     .grid-2 {
         grid-template-columns: 1fr;
     }
+
     .public-nav {
         display: none;
         order: 4;
@@ -249,22 +252,28 @@
         padding: 6px 0;
         border-top: 1px solid var(--mahad-border);
     }
+
     .public-nav.is-open {
         display: flex;
     }
+
     .public-nav a {
         padding: 10px 4px;
     }
+
     .public-nav-toggle {
         display: inline-flex;
         margin-left: auto;
     }
+
     .public-actions {
         margin-left: auto;
     }
+
     .admin-shell {
         flex-direction: column;
     }
+
     .admin-sidebar {
         width: 100%;
     }
@@ -274,15 +283,19 @@
     .grid-4 {
         grid-template-columns: 1fr;
     }
+
     .grid-3 {
         grid-template-columns: 1fr;
     }
+
     .public-header-inner {
         gap: 10px;
     }
+
     .brand-title {
         font-size: 12.5px;
     }
+
     .public-actions {
         width: 100%;
         justify-content: flex-end;

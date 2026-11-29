@@ -18,8 +18,7 @@
     <div class="admin-shell">
         <aside class="admin-sidebar">
             <div class="admin-sidebar-brand">
-                <div class="brand-badge-logo">LOGO</div>
-                <div>
+<img src="<?= base_url('assets/img/logo-mahad.jpeg') ?>" alt="Logo Ma'had Al-Jami'ah UINSA" class="brand-badge-logo">                <div>
                     <div style="font-weight:700;font-size:13.5px;line-height:1.2;">SIM Pengurus</div>
                     <div style="font-size:11px;opacity:0.78;">Pusat Ma'had Al-Jami'ah</div>
                 </div>

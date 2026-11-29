@@ -17,8 +17,7 @@
     <header class="public-header">
         <div class="public-header-inner">
             <a href="<?= site_url('/') ?>" class="brand-lockup">
-                <div class="brand-badge-logo">LOGO</div>
-                <div>
+<img src="<?= base_url('assets/img/logo-mahad.jpeg') ?>" alt="Logo Ma'had Al-Jami'ah UINSA" class="brand-badge-logo">                <div>
                     <div class="brand-title">Pusat Ma'had Al-Jami'ah</div>
                     <div class="brand-sub">UIN Sunan Ampel Surabaya</div>
                 </div>
