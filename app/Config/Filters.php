@@ -45,6 +45,7 @@ class Filters extends BaseFilters
             'csrf' => [
                 'except' => [
                     'finpay/callback',
+                    'midtrans/callback',
                 ],
             ],
         ],

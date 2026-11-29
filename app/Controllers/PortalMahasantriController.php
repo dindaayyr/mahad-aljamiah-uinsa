@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\AuditService;
 use App\Libraries\PembayaranService;
 use App\Libraries\FinpayPaymentService;
+use App\Libraries\MidtransPaymentService;
 use App\Models\BerkasPendaftaranModel;
 use App\Models\MahasantriModel;
 use App\Models\PembatalanModel;
@@ -59,7 +60,7 @@ class PortalMahasantriController extends BaseController
                 ->first();
 
             if ($rawDaftar) {
-                (new FinpayPaymentService())->expirePendingPayments((int) $rawDaftar['id_pendaftaran']);
+                (new MidtransPaymentService())->expirePendingPayments((int) $rawDaftar['id_pendaftaran']);
                 $pendaftaran = $this->pendaftaranModel->getDetailLengkap((int) $rawDaftar['id_pendaftaran']);
                 $totalTerbayar = $this->pembayaranModel->getTotalTerverifikasiByPendaftaran((int) $rawDaftar['id_pendaftaran']);
                 $sisaTagihan = max(0.0, (float) $rawDaftar['total_tagihan'] - $totalTerbayar);
@@ -75,7 +76,7 @@ class PortalMahasantriController extends BaseController
                         ->findAll();
                     if ($riwayatBayar) {
                         foreach ($riwayatBayar as $payment) {
-                            if (($payment['gateway_provider'] ?? '') === 'FINPAY') {
+                            if (in_array($payment['gateway_provider'] ?? '', ['MIDTRANS', 'FINPAY'], true)) {
                                 $finpayTx = $payment;
                                 break;
                             }
@@ -160,6 +161,29 @@ class PortalMahasantriController extends BaseController
         }
 
         return redirect()->to('/mahasantri/status-pembayaran')->with('error', $result['message']);
+    }
+
+    public function mulaiPembayaranMidtrans()
+    {
+        $idPengguna = (int) session()->get('id_pengguna');
+        $mahasantri = $this->mahasantriModel->where('id_pengguna', $idPengguna)->first();
+        $registration = $mahasantri
+            ? $this->pendaftaranModel
+                ->where('id_mahasantri', (int) $mahasantri['id_mahasantri'])
+                ->orderBy('id_pendaftaran', 'DESC')
+                ->first()
+            : null;
+
+        if (! $registration) {
+            return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Pendaftaran tidak ditemukan pada akun ini.');
+        }
+
+        $result = (new MidtransPaymentService())->createPayment((int) $registration['id_pendaftaran'], $idPengguna);
+        if (! empty($result['ok']) && ! empty($result['redirect_url'])) {
+            return redirect()->to((string) $result['redirect_url']);
+        }
+
+        return redirect()->to('/mahasantri/status-pembayaran')->with('error', $result['message'] ?? 'Gagal membuat transaksi Midtrans.');
     }
 
     public function unduhDokumen(string $jenis)

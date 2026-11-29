@@ -26,9 +26,10 @@ $routes->group('pendaftaran', static function (RouteCollection $routes) {
     $routes->post('kirim/(:segment)', 'Pendaftaran::kirimPendaftaran/$1');
 });
 
-// Pembayaran Finpay Development dan callback gateway
+// Pembayaran dan callback gateway
 $routes->get('pembayaran', 'Pembayaran::index', ['filter' => 'mahadAuth']);
 $routes->post('finpay/callback', 'FinpayCallbackController::handle');
+$routes->post('midtrans/callback', 'MidtransCallbackController::handle');
 
 // Portal Mahasantri
 $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']], static function (RouteCollection $routes) {
@@ -36,6 +37,7 @@ $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']]
     $routes->get('status-pembayaran', 'PortalMahasantriController::index');
     $routes->post('pembayaran/skema', 'PortalMahasantriController::pilihSkema');
     $routes->post('pembayaran/finpay', 'PortalMahasantriController::mulaiPembayaran');
+    $routes->post('pembayaran/midtrans', 'PortalMahasantriController::mulaiPembayaranMidtrans');
     $routes->get('instruksi-va', 'MahasantriPortal::instruksiVa');
     $routes->get('dokumen/(:segment)', 'MahasantriPortal::unduhDokumen/$1');
     $routes->post('batalkan', 'MahasantriPortal::batalkan');

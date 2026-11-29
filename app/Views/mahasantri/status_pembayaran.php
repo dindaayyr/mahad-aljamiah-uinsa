@@ -71,6 +71,8 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
     }
     $finpayTx = is_array($finpayTx ?? null) ? $finpayTx : null;
     $finpayMenunggu = $finpayTx && ($finpayTx['status_pembayaran'] ?? '') === 'MENUNGGU';
+    $isMidtrans = $finpayTx && ($finpayTx['gateway_provider'] ?? '') === 'MIDTRANS';
+    $providerLabel = $isMidtrans ? 'Midtrans' : 'Finpay';
     $skemaLabel = $skemaTersimpan === 'ANGSUR_2_KALI' ? 'Angsur 2 Kali' : ($skemaTersimpan === 'LUNAS' ? 'Bayar Lunas' : 'Belum dipilih');
     $statusTagihan = $sisaTagihan <= 0
         ? 'LUNAS'
@@ -138,37 +140,37 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
             <?php endif; ?>
 
             <?php if ($finpayMenunggu && ! empty($finpayTx['gateway_redirect_url'])): ?>
-                <a class="btn btn-primary" href="<?= esc((string) $finpayTx['gateway_redirect_url']) ?>" rel="noopener noreferrer">Lanjutkan ke Finpay</a>
-                <div class="alert-box alert-warning mt-12">Status pembayaran hanya berubah setelah notifikasi Finpay terverifikasi oleh server.</div>
+                <a class="btn btn-primary" href="<?= esc((string) $finpayTx['gateway_redirect_url']) ?>" rel="noopener noreferrer">Lanjutkan ke <?= esc($providerLabel) ?></a>
+                <div class="alert-box alert-warning mt-12">Status pembayaran hanya berubah setelah notifikasi <?= esc($providerLabel) ?> terverifikasi oleh server.</div>
             <?php elseif ($nominalSekarang > 0 && ! $transaksiMenunggu && in_array($pendaftaran['status_pendaftaran'], ['TERDAFTAR', 'SLOT_TENTATIF'], true)): ?>
-                <form action="<?= site_url('mahasantri/pembayaran/finpay') ?>" method="post">
+                <form action="<?= site_url('mahasantri/pembayaran/midtrans') ?>" method="post">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-primary">Bayar Sekarang via Finpay</button>
+                    <button type="submit" class="btn btn-primary">Bayar Sekarang via Midtrans</button>
                 </form>
             <?php elseif ($transaksiMenunggu): ?>
                 <div class="alert-box alert-warning">Transaksi sebelumnya masih menunggu verifikasi. Hubungi Pengurus bila transaksi berasal dari metode/provider lama atau status belum diperbarui.</div>
             <?php endif; ?>
-            <p class="muted-sm mt-12">Pembayaran dibuka melalui Finpay Hosted Payment Development. Pilih Virtual Account BTN di halaman Finpay jika kanal tersebut diaktifkan untuk merchant sandbox; aplikasi tidak membuat nomor VA sendiri.</p>
+            <p class="muted-sm mt-12">Pembayaran dibuka melalui Midtrans Snap. Pilih metode pembayaran di halaman Midtrans (VA, GoPay, QRIS, dsb).</p>
         </div>
     <?php endif; ?>
 
     <div class="grid-2">
         <div class="card-box">
-            <h3>Detail Transaksi Finpay</h3>
+            <h3>Detail Transaksi <?= esc($providerLabel ?? 'Midtrans') ?></h3>
             <?php if ($finpayTx): ?>
                 <div class="payment-order-details">
                     <div><small class="muted-sm">Nama calon mahasantri</small><br><strong><?= esc((string) $pendaftaran['nama_lengkap']) ?></strong></div>
                     <div><small class="muted-sm">Nominal transaksi</small><br><strong>Rp <?= number_format((float) $finpayTx['nominal'], 0, ',', '.') ?></strong></div>
                     <div><small class="muted-sm">Order ID</small><br><code><?= esc((string) $finpayTx['referensi_transaksi']) ?></code></div>
-                    <div><small class="muted-sm">Finpay Payment Code</small><br><code><?= esc((string) ($finpayTx['gateway_payment_code'] ?? '-')) ?></code></div>
+                    <div><small class="muted-sm">Snap Token / Payment Code</small><br><code><?= esc((string) ($finpayTx['gateway_payment_code'] ?? '-')) ?></code></div>
                     <div><small class="muted-sm">Batas waktu transaksi</small><br><strong><?= esc(! empty($finpayTx['expired_at']) ? date('d M Y, H.i', strtotime((string) $finpayTx['expired_at'])) . ' WIB' : '-') ?></strong></div>
                     <div><small class="muted-sm">Status transaksi</small><br><strong><?= esc((string) $finpayTx['status_pembayaran']) ?><?= ! empty($finpayTx['gateway_status']) ? ' • ' . esc((string) $finpayTx['gateway_status']) : '' ?></strong></div>
                 </div>
                 <?php if (! empty($finpayTx['gateway_redirect_url']) && $finpayTx['status_pembayaran'] === 'MENUNGGU'): ?>
-                    <a class="btn btn-outline mt-16" href="<?= esc((string) $finpayTx['gateway_redirect_url']) ?>" rel="noopener noreferrer">Buka Halaman Pembayaran Finpay</a>
+                    <a class="btn btn-outline mt-16" href="<?= esc((string) $finpayTx['gateway_redirect_url']) ?>" rel="noopener noreferrer">Buka Halaman Pembayaran <?= esc($providerLabel ?? 'Midtrans') ?></a>
                 <?php endif; ?>
             <?php else: ?>
-                <p class="muted-sm">Detail dan metode pembayaran tersedia setelah transaksi dibuat. Finpay akan menampilkan kanal yang diaktifkan untuk akun merchant sandbox.</p>
+                <p class="muted-sm">Detail dan metode pembayaran tersedia setelah transaksi dibuat. Midtrans akan menampilkan berbagai metode pembayaran (VA, GoPay, QRIS, dsb).</p>
             <?php endif; ?>
 
             <?php if (! in_array($pendaftaran['status_pendaftaran'], ['DIBATALKAN', 'TIDAK_MUKIM', 'MUKIM_RESMI'], true)): ?>
