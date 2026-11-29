@@ -170,8 +170,8 @@
         <div class="step-card"><span>01</span><h3>Pilih Jalur & Akses Akun</h3><p>Pilih Mahasantri Baru atau Lama, lalu buat akses akun (email aktif & kata sandi) di Langkah 1.</p></div>
         <div class="step-card"><span>02</span><h3>Isi Formulir & Berkas</h3><p>Lengkapi data diri, orang tua/wali, kemampuan, serta unggah pasfoto (JPG) & bukti UKT (PDF) maks. 1 MB.</p></div>
         <div class="step-card"><span>03</span><h3>Tinjau & Kirim</h3><p>Periksa kembali seluruh ringkasan data dan setujui pernyataan sebelum mengirim pendaftaran.</p></div>
-        <div class="step-card"><span>04</span><h3>Buat Transaksi Finpay</h3><p>Setelah memilih skema, transaksi dibuat pada Finpay Development dan Anda diarahkan ke Hosted Payment.</p></div>
-        <div class="step-card"><span>05</span><h3>Pilih Metode & Bayar</h3><p>Pilih kanal yang diaktifkan untuk merchant Finpay, termasuk VA BTN jika tersedia; bayar sesuai tahap dan tenggat.</p></div>
+        <div class="step-card"><span>04</span><h3>Buat Transaksi Midtrans</h3><p>Setelah memilih skema, transaksi dibuat melalui Midtrans dan Anda diarahkan ke halaman pembayaran.</p></div>
+        <div class="step-card"><span>05</span><h3>Pilih Metode & Bayar</h3><p>Pilih metode pembayaran yang tersedia di Midtrans; bayar sesuai tahap dan tenggat.</p></div>
         <div class="step-card"><span>06</span><h3>Gabung WA & Check-In</h3><p>Setelah berstatus Mukim Resmi, ikuti jadwal check-in dan penempatan kamar sesuai jenis asrama.</p></div>
     </div>
 </section>

@@ -82,7 +82,7 @@ $stepsMeta = [
         <div class="card-box" style="font-size:12px;color:var(--mahad-muted);">
             <strong style="color:var(--mahad-text);display:block;margin-bottom:6px;">Ketentuan Singkat</strong>
             <div style="margin-bottom:6px;">• Pasfoto 3x4 (JPG/JPEG, maks. 1 MB) & bukti UKT/diterima UINSA (PDF, maks. 1 MB).</div>
-            <div style="margin-bottom:6px;">• Setelah memilih skema, Anda dapat melanjutkan pembayaran melalui Finpay Development dan memilih kanal yang tersedia untuk merchant.</div>
+            <div style="margin-bottom:6px;">• Setelah memilih skema, Anda dapat melanjutkan pembayaran melalui Midtrans dan memilih kanal yang tersedia untuk merchant.</div>
             <div>• Kuota Putra (150) & Putri (150) dihitung terpisah.</div>
         </div>
     </div>
@@ -140,16 +140,35 @@ $stepsMeta = [
                             </select>
                         </div>
                     </div>
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label class="form-label" for="nim">NIM / No. Pendaftaran UINSA (opsional)</label>
-                            <input type="text" id="nim" name="nim" value="<?= esc((string) ($d['nim'] ?? '')) ?>" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="jalur_masuk">Jalur masuk UINSA *</label>
-                            <input type="text" id="jalur_masuk" name="jalur_masuk" value="<?= esc((string) ($d['jalur_masuk'] ?? 'SNBP / SNBT / Mandiri')) ?>" required class="form-control">
-                        </div>
-                    </div>
+                    <?php
+$opsiJalurMasuk = ['SNBT', 'SPAN PTKIN', 'SNBP', 'UM PTKIN', 'MANDIRI', 'MANDIRI PRESTASI'];
+$jalurTersimpan = trim((string) ($d['jalur_masuk'] ?? ''));
+$pilihanJalur   = (string) ($d['jalur_masuk_pilihan'] ?? '');
+$jalurLain      = (string) ($d['jalur_masuk_lainnya'] ?? '');
+if ($pilihanJalur === '' && $jalurTersimpan !== '' && $jalurTersimpan !== 'SNBP / SNBT / Mandiri') {
+    if (in_array($jalurTersimpan, $opsiJalurMasuk, true)) {
+        $pilihanJalur = $jalurTersimpan;
+    } else {
+        $pilihanJalur = 'LAINNYA';
+        $jalurLain    = $jalurTersimpan;
+    }
+}
+?>
+<div class="form-group">
+    <label class="form-label" for="jalur_masuk_pilihan">Jalur masuk UINSA *</label>
+    <select id="jalur_masuk_pilihan" name="jalur_masuk_pilihan" required class="form-select">
+        <option value="">-- Pilih Jalur Masuk --</option>
+        <?php foreach ($opsiJalurMasuk as $opsi): ?>
+            <option value="<?= esc($opsi) ?>" <?= $pilihanJalur === $opsi ? 'selected' : '' ?>><?= esc($opsi) ?></option>
+        <?php endforeach; ?>
+        <option value="LAINNYA" <?= $pilihanJalur === 'LAINNYA' ? 'selected' : '' ?>>Yang lain</option>
+    </select>
+</div>
+<div class="form-group" id="jalur_lain_wrap" style="<?= $pilihanJalur === 'LAINNYA' ? '' : 'display:none;' ?>">
+    <label class="form-label" for="jalur_masuk_lainnya">Tuliskan jalur masuk Anda *</label>
+    <input type="text" id="jalur_masuk_lainnya" name="jalur_masuk_lainnya" maxlength="50"
+           value="<?= esc($jalurLain) ?>" <?= $pilihanJalur === 'LAINNYA' ? 'required' : '' ?> class="form-control">
+</div>
                     <div class="grid-2">
                         <div class="form-group">
                             <label class="form-label" for="tempat_lahir">Tempat lahir *</label>
@@ -183,16 +202,6 @@ $stepsMeta = [
                     <h2 style="margin:0 0 6px;font-size:20px;">Data Orang Tua / Wali</h2>
                     <div class="grid-2">
                         <div class="form-group">
-                            <label class="form-label" for="nama_ayah">Nama ayah *</label>
-                            <input type="text" id="nama_ayah" name="nama_ayah" value="<?= esc((string) ($d['nama_ayah'] ?? '')) ?>" required class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="pekerjaan_ayah">Pekerjaan ayah *</label>
-                            <input type="text" id="pekerjaan_ayah" name="pekerjaan_ayah" value="<?= esc((string) ($d['pekerjaan_ayah'] ?? '')) ?>" required class="form-control">
-                        </div>
-                    </div>
-                    <div class="grid-2">
-                        <div class="form-group">
                             <label class="form-label" for="nama_ibu">Nama ibu *</label>
                             <input type="text" id="nama_ibu" name="nama_ibu" value="<?= esc((string) ($d['nama_ibu'] ?? '')) ?>" required class="form-control">
                         </div>
@@ -203,13 +212,14 @@ $stepsMeta = [
                     </div>
                     <div class="form-group">
                         <label class="form-label">
-                            <input type="checkbox" name="sama_dengan_alamat_mahasantri" value="1" <?= ! empty($d['sama_dengan_alamat_mahasantri']) ? 'checked' : '' ?>>
+                            <input type="checkbox" id="sama_alamat" name="sama_dengan_alamat_mahasantri" value="1" <?= ! empty($d['sama_dengan_alamat_mahasantri']) ? 'checked' : '' ?>>
                             Alamat orang tua sama dengan alamat mahasantri
                         </label>
+                        <small class="form-hint">Jika dicentang, alamat orang tua otomatis memakai alamat domisili yang sudah Anda isi sebelumnya.</small>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" id="alamat_ortu_wrap" style="<?= ! empty($d['sama_dengan_alamat_mahasantri']) ? 'display:none;' : '' ?>">
                         <label class="form-label" for="alamat_orang_tua">Alamat orang tua / wali *</label>
-                        <textarea id="alamat_orang_tua" name="alamat_orang_tua" rows="2" class="form-control"><?= esc((string) ($d['alamat_orang_tua'] ?? '')) ?></textarea>
+                        <textarea id="alamat_orang_tua" name="alamat_orang_tua" rows="2" class="form-control" <?= empty($d['sama_dengan_alamat_mahasantri']) ? 'required' : '' ?>><?= esc((string) ($d['alamat_orang_tua'] ?? '')) ?></textarea>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="no_whatsapp_wali">Nomor WhatsApp orang tua / wali (kontak darurat) *</label>
@@ -333,4 +343,36 @@ $stepsMeta = [
         <?php endif; ?>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+    var pilih = document.getElementById('jalur_masuk_pilihan');
+    var wrap  = document.getElementById('jalur_lain_wrap');
+    var lain  = document.getElementById('jalur_masuk_lainnya');
+    if (pilih && wrap && lain) {
+        var ubahJalur = function () {
+            var aktif = pilih.value === 'LAINNYA';
+            wrap.style.display = aktif ? '' : 'none';
+            lain.required = aktif;
+            if (!aktif) { lain.value = ''; }
+        };
+        pilih.addEventListener('change', ubahJalur);
+        ubahJalur();
+    }
+
+    var sama = document.getElementById('sama_alamat');
+    var ortu = document.getElementById('alamat_ortu_wrap');
+    var teks = document.getElementById('alamat_orang_tua');
+    if (sama && ortu && teks) {
+        var aturAlamat = function () {
+            ortu.style.display = sama.checked ? 'none' : '';
+            teks.required = !sama.checked;
+        };
+        sama.addEventListener('change', aturAlamat);
+        aturAlamat();
+    }
+})();
+</script>
 <?= $this->endSection() ?>

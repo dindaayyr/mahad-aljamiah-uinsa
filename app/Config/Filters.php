@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Filters\AuthFilter;
+use App\Filters\DemoModeFilter;
 use App\Filters\RoleFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
@@ -29,6 +30,7 @@ class Filters extends BaseFilters
         'performance'   => PerformanceMetrics::class,
         'mahadAuth'     => AuthFilter::class,
         'mahadRole'     => RoleFilter::class,
+        'demoMode'      => DemoModeFilter::class,
     ];
 
     public array $required = [
@@ -42,9 +44,9 @@ class Filters extends BaseFilters
 
     public array $globals = [
         'before' => [
+            'demoMode',
             'csrf' => [
                 'except' => [
-                    'finpay/callback',
                     'midtrans/callback',
                 ],
             ],

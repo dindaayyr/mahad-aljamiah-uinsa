@@ -134,15 +134,4 @@ class PembayaranPengurusController extends BaseController
             ],
         ]);
     }
-
-    public function rekonsiliasi(int $idPembayaran)
-    {
-        $result = (new \App\Libraries\FinpayPaymentService())->reconcilePayment(
-            $idPembayaran,
-            (int) session()->get('id_pengguna')
-        );
-
-        return redirect()->to('/pengurus/pembayaran')
-            ->with($result['ok'] ? 'success' : 'error', $result['message']);
-    }
 }

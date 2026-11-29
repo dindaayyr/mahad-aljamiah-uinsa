@@ -99,15 +99,7 @@
                             <td><strong>Rp <?= number_format((float) $t['nominal'], 0, ',', '.') ?></strong></td>
                             <td><span class="badge-status <?= $t['status_pembayaran'] === 'TERVERIFIKASI' ? 'st-success' : (in_array($t['status_pembayaran'], ['KEDALUWARSA', 'MENUNGGU'], true) ? 'st-info' : 'st-danger') ?>"><?= esc((string) $t['status_pembayaran']) ?></span></td>
                             <td><span class="badge-status st-info"><?= esc(str_replace('_', ' ', (string) $t['status_pendaftaran'])) ?></span></td>
-                            <td>
-                                <?php if (($t['gateway_provider'] ?? '') === 'FINPAY' && in_array($t['status_pembayaran'], ['MENUNGGU', 'GAGAL', 'KEDALUWARSA'], true)): ?>
-                                    <form action="<?= site_url('pengurus/pembayaran/rekonsiliasi/' . (int) $t['id_pembayaran']) ?>" method="post">
-                                        <?= csrf_field() ?>
-                                        <button type="submit" class="btn btn-sm btn-outline">Cek Status Finpay</button>
-                                    </form>
-                                <?php else: ?>
-                                    <span class="muted-sm">-</span>
-                                <?php endif; ?>
+                            <td><span class="muted-sm">-</span></td>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -118,7 +110,7 @@
 </div>
 
 <div class="card-box mt-20">
-    <h3>Audit Callback Finpay</h3>
+    <h3>Audit Callback Midtrans</h3>
     <p class="muted-sm">Payload audit hanya menyimpan data transaksi yang diperlukan; signature dan data kartu/kredensial tidak disimpan.</p>
     <div class="table-responsive">
         <table class="data-table">

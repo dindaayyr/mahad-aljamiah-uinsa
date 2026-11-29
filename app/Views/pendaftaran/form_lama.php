@@ -208,15 +208,16 @@ $stepsMeta = [
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">
-                            <input type="checkbox" name="sama_dengan_alamat_mahasantri" value="1" <?= ! empty($d['sama_dengan_alamat_mahasantri']) ? 'checked' : '' ?>>
-                            Alamat orang tua sama dengan alamat mahasantri
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="alamat_orang_tua">Alamat orang tua / wali *</label>
-                        <textarea id="alamat_orang_tua" name="alamat_orang_tua" rows="2" class="form-control"><?= esc((string) ($d['alamat_orang_tua'] ?? '')) ?></textarea>
-                    </div>
+    <label class="form-label">
+        <input type="checkbox" id="sama_alamat" name="sama_dengan_alamat_mahasantri" value="1" <?= ! empty($d['sama_dengan_alamat_mahasantri']) ? 'checked' : '' ?>>
+        Alamat orang tua sama dengan alamat mahasantri
+    </label>
+    <small class="form-hint">Jika dicentang, alamat orang tua otomatis memakai alamat domisili yang sudah Anda isi sebelumnya.</small>
+</div>
+<div class="form-group" id="alamat_ortu_wrap" style="<?= ! empty($d['sama_dengan_alamat_mahasantri']) ? 'display:none;' : '' ?>">
+    <label class="form-label" for="alamat_orang_tua">Alamat orang tua / wali *</label>
+    <textarea id="alamat_orang_tua" name="alamat_orang_tua" rows="2" class="form-control" <?= empty($d['sama_dengan_alamat_mahasantri']) ? 'required' : '' ?>><?= esc((string) ($d['alamat_orang_tua'] ?? '')) ?></textarea>
+</div>
                     <div class="form-group">
                         <label class="form-label" for="no_whatsapp_wali">Nomor WhatsApp orang tua / wali (kontak darurat) *</label>
                         <input type="text" id="no_whatsapp_wali" name="no_whatsapp_wali" value="<?= esc((string) ($d['no_whatsapp_wali'] ?? '')) ?>" required class="form-control">
@@ -339,4 +340,36 @@ $stepsMeta = [
         <?php endif; ?>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+    var pilih = document.getElementById('jalur_masuk_pilihan');
+    var wrap  = document.getElementById('jalur_lain_wrap');
+    var lain  = document.getElementById('jalur_masuk_lainnya');
+    if (pilih && wrap && lain) {
+        var ubahJalur = function () {
+            var aktif = pilih.value === 'LAINNYA';
+            wrap.style.display = aktif ? '' : 'none';
+            lain.required = aktif;
+            if (!aktif) { lain.value = ''; }
+        };
+        pilih.addEventListener('change', ubahJalur);
+        ubahJalur();
+    }
+
+    var sama = document.getElementById('sama_alamat');
+    var ortu = document.getElementById('alamat_ortu_wrap');
+    var teks = document.getElementById('alamat_orang_tua');
+    if (sama && ortu && teks) {
+        var aturAlamat = function () {
+            ortu.style.display = sama.checked ? 'none' : '';
+            teks.required = !sama.checked;
+        };
+        sama.addEventListener('change', aturAlamat);
+        aturAlamat();
+    }
+})();
+</script>
 <?= $this->endSection() ?>

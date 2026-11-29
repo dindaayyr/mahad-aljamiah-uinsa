@@ -38,7 +38,7 @@
         <tr><th>NIM / Semester</th><td><?= esc($mahasantri['nim'] ?? '-') ?> / Semester <?= esc($mahasantri['semester'] ?? '-') ?></td></tr>
         <tr><th>Fakultas / Prodi</th><td><?= esc($mahasantri['fakultas'] ?? '-') ?> / <?= esc($mahasantri['program_studi'] ?? '-') ?></td></tr>
         <tr><th>Jalur & Asrama</th><td><?= esc($pendaftaran['kategori_pendaftar'] ?? '-') ?> — <?= esc($pendaftaran['jenis_asrama'] ?? '-') ?></td></tr>
-        <tr><th>Metode Pembayaran</th><td>Finpay Hosted Payment Development; kanal pembayaran ditampilkan pada halaman Finpay jika tersedia.</td></tr>
+        <tr><th>Metode Pembayaran</th><td>Midtrans Snap; metode pembayaran dipilih pada halaman Midtrans.</td></tr>
         <tr><th>Total Tagihan / Terbayar</th><td>Rp <?= number_format((float) ($pendaftaran['total_tagihan'] ?? 8000000), 0, ',', '.') ?> / Rp <?= number_format((float) ($total_terverifikasi ?? 0), 0, ',', '.') ?></td></tr>
         <tr><th>Orang Tua / Wali</th><td>Ayah: <?= esc($ortu['nama_ayah'] ?? '-') ?> • Ibu: <?= esc($ortu['nama_ibu'] ?? '-') ?> • WA: <?= esc($ortu['no_whatsapp_wali'] ?? '-') ?></td></tr>
         <tr><th>Kemampuan</th><td>Arab: <?= esc($kemampuan['bahasa_arab'] ?? '-') ?>, Inggris: <?= esc($kemampuan['bahasa_inggris'] ?? '-') ?>, Baca Al-Qur'an: <?= esc($kemampuan['baca_alquran'] ?? '-') ?>, Hafalan: <?= esc($kemampuan['hafalan_alquran'] ?? '-') ?></td></tr>

@@ -72,7 +72,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
     $finpayTx = is_array($finpayTx ?? null) ? $finpayTx : null;
     $finpayMenunggu = $finpayTx && ($finpayTx['status_pembayaran'] ?? '') === 'MENUNGGU';
     $isMidtrans = $finpayTx && ($finpayTx['gateway_provider'] ?? '') === 'MIDTRANS';
-    $providerLabel = $isMidtrans ? 'Midtrans' : 'Finpay';
+    $providerLabel = 'Midtrans';
     $skemaLabel = $skemaTersimpan === 'ANGSUR_2_KALI' ? 'Angsur 2 Kali' : ($skemaTersimpan === 'LUNAS' ? 'Bayar Lunas' : 'Belum dipilih');
     $statusTagihan = $sisaTagihan <= 0
         ? 'LUNAS'
@@ -96,7 +96,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
                     <label class="card-box payment-plan-option <?= ! $angsuranTersedia ? 'is-disabled' : '' ?>">
                         <input type="radio" name="skema_pembayaran" value="ANGSUR_2_KALI" required <?= $skemaTersimpan === 'ANGSUR_2_KALI' ? 'checked' : '' ?> <?= ! $angsuranTersedia ? 'disabled' : '' ?>>
                         <strong>Angsur 2 Kali — DP Rp 5.000.000 + pelunasan Rp 3.000.000</strong>
-                        <div class="muted-sm"><?= $angsuranTersedia ? 'DP mengubah status menjadi SLOT_TENTATIF.' : 'Tidak tersedia pada tiga hari terakhir sebelum tenggat pelunasan.' ?></div>
+                        <div class="muted-sm"><?= $angsuranTersedia ? 'DP mengubah status menjadi SLOT TENTATIF.' : 'Tidak tersedia pada tiga hari terakhir sebelum tenggat pelunasan.' ?></div>
                     </label>
                 </div>
                 <button type="submit" class="btn btn-primary">Simpan Skema</button>

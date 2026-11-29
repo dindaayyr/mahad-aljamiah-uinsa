@@ -185,14 +185,15 @@ $formatTanggal = static function ($tanggal): string {
                 $item = $row['data'];
                 $total = max(0, (int) ($item['jumlah_kuota'] ?? 0));
                 $sisa = min($total, max(0, (int) ($item['sisa'] ?? 0)));
-                $persen = $total > 0 ? (int) round(($sisa / $total) * 100) : 0;
+                $terisi = $total - $sisa;
+                $persen = $total > 0 ? (int) round(($terisi / $total) * 100) : 0;
             ?>
                 <div class="quota-row">
                     <div class="quota-head">
                         <span><?= esc($row['label']) ?></span>
-                        <strong><?= $sisa ?> / <?= $total ?></strong>
+                        <strong><?= $terisi ?> terisi dari <?= $total ?></strong>
                     </div>
-                    <div class="quota-bar-bg" role="progressbar" aria-label="<?= esc('Sisa kuota ' . $row['label']) ?>" aria-valuemin="0" aria-valuemax="<?= $total ?>" aria-valuenow="<?= $sisa ?>">
+                    <div class="quota-bar-bg" role="progressbar" aria-label="<?= esc('Kuota terisi ' . $row['label']) ?>" aria-valuemin="0" aria-valuemax="<?= $total ?>" aria-valuenow="<?= $terisi ?>">
                         <div class="quota-bar-fill" style="width:<?= $persen ?>%;"></div>
                     </div>
                 </div>
@@ -245,10 +246,11 @@ $formatTanggal = static function ($tanggal): string {
                 $item = $row['data'];
                 $total = max(0, (int) ($item['jumlah_kuota'] ?? 0));
                 $sisa = min($total, max(0, (int) ($item['sisa'] ?? 0)));
+                $terisi = $total - $sisa;
             ?>
                 <article class="quota-card">
                     <div class="quota-card-label"><?= esc($row['label']) ?></div>
-                    <div class="quota-card-count"><?= $sisa ?> <small>/ <?= $total ?> tersisa</small></div>
+                    <div class="quota-card-count"><?= $terisi ?> <small>terisi dari <?= $total ?></small></div>
                     <div class="quota-card-status"><?= esc($item['label_status'] ?? 'Informasi kuota') ?></div>
                 </article>
             <?php endforeach; ?>

@@ -89,8 +89,8 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
         <h2 style="margin:0 0 12px;font-size:17px;">Informasi Pembayaran</h2>
         <?php if ($vaRow): ?>
             <div style="font-size:13px;line-height:1.8;">
-                <div>Metode pembayaran dipilih pada halaman Finpay Hosted Payment setelah transaksi dibuat.</div>
-                <div>Nomor Virtual Account hanya ditampilkan jika benar-benar diterbitkan oleh kanal Finpay yang aktif.</div>
+                <div>Metode pembayaran dipilih pada halaman Midtrans setelah transaksi dibuat.</div>
+                <div>Nomor Virtual Account ditampilkan oleh Midtrans jika Anda memilih metode VA.</div>
                 <div><strong>Batas Bayar Pertama (24 Jam):</strong> <?= ! empty($reg['batas_pembayaran_pertama']) ? esc(date('d M Y, H.i', strtotime((string) $reg['batas_pembayaran_pertama']))) . ' WIB' : '-' ?></div>
             </div>
         <?php else: ?>

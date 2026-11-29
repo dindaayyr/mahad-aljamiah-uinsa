@@ -28,7 +28,6 @@ $routes->group('pendaftaran', static function (RouteCollection $routes) {
 
 // Pembayaran dan callback gateway
 $routes->get('pembayaran', 'Pembayaran::index', ['filter' => 'mahadAuth']);
-$routes->post('finpay/callback', 'FinpayCallbackController::handle');
 $routes->post('midtrans/callback', 'MidtransCallbackController::handle');
 
 // Portal Mahasantri
@@ -36,7 +35,6 @@ $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']]
     $routes->get('status', 'MahasantriPortal::status');
     $routes->get('status-pembayaran', 'PortalMahasantriController::index');
     $routes->post('pembayaran/skema', 'PortalMahasantriController::pilihSkema');
-    $routes->post('pembayaran/finpay', 'PortalMahasantriController::mulaiPembayaran');
     $routes->post('pembayaran/midtrans', 'PortalMahasantriController::mulaiPembayaranMidtrans');
     $routes->get('instruksi-va', 'MahasantriPortal::instruksiVa');
     $routes->get('dokumen/(:segment)', 'MahasantriPortal::unduhDokumen/$1');
@@ -51,7 +49,6 @@ $routes->group('pengurus', ['filter' => ['mahadAuth', 'mahadRole:PENGURUS']], st
     $routes->get('pendaftar', 'PendaftarPengurusController::index');
     $routes->get('pendaftar/(:num)', 'PendaftarPengurusController::detail/$1');
     $routes->get('pembayaran', 'PembayaranPengurusController::index');
-    $routes->post('pembayaran/rekonsiliasi/(:num)', 'PembayaranPengurusController::rekonsiliasi/$1');
     $routes->get('gedung', 'AsramaPengurusController::gedung');
     $routes->post('gedung/simpan', 'AsramaPengurusController::simpanGedung');
     $routes->post('gedung/hapus', 'AsramaPengurusController::hapusGedung');

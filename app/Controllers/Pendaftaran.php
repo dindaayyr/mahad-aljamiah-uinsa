@@ -179,13 +179,42 @@ class Pendaftaran extends BaseController
 
         $merged = array_merge($currentDraft, $post);
 
-        if (! empty($merged['sama_dengan_alamat_mahasantri']) && ! empty($merged['alamat_domisili'])) {
-            $merged['alamat_orang_tua'] = $merged['alamat_domisili'];
-        }
+       // Kotak "alamat sama" hanya dibaca dari langkah 3, supaya melepas centang benar-benar berlaku.
+if ($currentStep === 3) {
+    $merged['sama_dengan_alamat_mahasantri'] = ! empty($post['sama_dengan_alamat_mahasantri']) ? 1 : 0;
+}
+if (! empty($merged['sama_dengan_alamat_mahasantri']) && ! empty($merged['alamat_domisili'])) {
+    $merged['alamat_orang_tua'] = $merged['alamat_domisili'];
+}
+
+// Jalur masuk Mahasantri Baru: dari dropdown, atau teks bebas jika memilih "Yang lain".
+if ($jalurNorm === 'BARU' && $currentStep === 2) {
+    $opsiJalur = ['SNBT', 'SPAN PTKIN', 'SNBP', 'UM PTKIN', 'MANDIRI', 'MANDIRI PRESTASI'];
+    $pilihan   = trim((string) ($post['jalur_masuk_pilihan'] ?? ''));
+    $lainnya   = mb_substr(trim((string) ($post['jalur_masuk_lainnya'] ?? '')), 0, 50);
+
+    if ($pilihan === 'LAINNYA') {
+        $merged['jalur_masuk'] = $lainnya;
+    } elseif (in_array($pilihan, $opsiJalur, true)) {
+        $merged['jalur_masuk']         = $pilihan;
+        $merged['jalur_masuk_lainnya'] = '';
+    } else {
+        $merged['jalur_masuk'] = '';
+    }
+}
 
         $session->set($sessionDraftKey, $merged);
 
         if ($action === 'next') {
+            if ($currentStep === 2 && $jalurNorm === 'BARU' && trim((string) ($merged['jalur_masuk'] ?? '')) === '') {
+    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
+        ->with('error', 'Jalur masuk wajib dipilih. Jika memilih "Yang lain", tuliskan jalur masuk Anda.');
+}
+
+if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) === '') {
+    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=3')
+        ->with('error', 'Alamat orang tua / wali wajib diisi, atau centang "Alamat orang tua sama dengan alamat mahasantri".');
+}
             if ($currentStep === 1 && ! $session->get('isLoggedIn')) {
                 $email = strtolower(trim((string) ($merged['email'] ?? '')));
                 $pwd   = (string) ($session->get('wizard_pwd_' . $jalurNorm . '_' . $idPeriode) ?? '');
@@ -552,13 +581,13 @@ class Pendaftaran extends BaseController
 
         $this->notif->kirim($email,
             'Pendaftaran Ma\'had Berhasil - ' . $noReg,
-            "Assalamu'alaikum {$mhsPayload['nama_lengkap']},\n\nPendaftaran Anda berhasil disimpan dengan nomor registrasi {$noReg}. Silakan masuk ke portal Mahasantri untuk memilih skema dan membuat transaksi melalui Finpay Development. Total biaya: Rp " . number_format($biayaTotal, 0, ',', '.') . ". Batas pembayaran pertama: " . date('d M Y, H.i', strtotime($batas24Jam)) . " WIB.",
+            "Assalamu'alaikum {$mhsPayload['nama_lengkap']},\n\nPendaftaran Anda berhasil disimpan dengan nomor registrasi {$noReg}. Silakan masuk ke portal Mahasantri untuk memilih skema dan membuat transaksi melalui Midtrans. Total biaya: Rp " . number_format($biayaTotal, 0, ',', '.') . ". Batas pembayaran pertama: " . date('d M Y, H.i', strtotime($batas24Jam)) . " WIB.",
             'PENDAFTARAN_BERHASIL',
             $idPengguna,
             $idPendaftaran
         );
 
         return redirect()->to('mahasantri/status-pembayaran')
-            ->with('success', 'Pendaftaran berhasil dikirim. Pilih skema pembayaran untuk melanjutkan melalui Finpay Development.');
+            ->with('success', 'Pendaftaran berhasil dikirim. Pilih skema pembayaran untuk melanjutkan melalui Midtrans.');
     }
 }

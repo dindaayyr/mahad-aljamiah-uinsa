@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Libraries\AuditService;
 use App\Libraries\PembayaranService;
-use App\Libraries\FinpayPaymentService;
 use App\Libraries\MidtransPaymentService;
 use App\Models\BerkasPendaftaranModel;
 use App\Models\MahasantriModel;
@@ -76,7 +75,7 @@ class PortalMahasantriController extends BaseController
                         ->findAll();
                     if ($riwayatBayar) {
                         foreach ($riwayatBayar as $payment) {
-                            if (in_array($payment['gateway_provider'] ?? '', ['MIDTRANS', 'FINPAY'], true)) {
+                            if (($payment['gateway_provider'] ?? '') === 'MIDTRANS') {
                                 $finpayTx = $payment;
                                 break;
                             }
@@ -139,30 +138,6 @@ class PortalMahasantriController extends BaseController
         return redirect()->to('/mahasantri/status-pembayaran')
             ->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
-
-    public function mulaiPembayaran()
-    {
-        $idPengguna = (int) session()->get('id_pengguna');
-        $mahasantri = $this->mahasantriModel->where('id_pengguna', $idPengguna)->first();
-        $registration = $mahasantri
-            ? $this->pendaftaranModel
-                ->where('id_mahasantri', (int) $mahasantri['id_mahasantri'])
-                ->orderBy('id_pendaftaran', 'DESC')
-                ->first()
-            : null;
-
-        if (! $registration) {
-            return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Pendaftaran tidak ditemukan pada akun ini.');
-        }
-
-        $result = (new FinpayPaymentService())->createPayment((int) $registration['id_pendaftaran'], $idPengguna);
-        if (! empty($result['ok']) && ! empty($result['redirect_url'])) {
-            return redirect()->to((string) $result['redirect_url']);
-        }
-
-        return redirect()->to('/mahasantri/status-pembayaran')->with('error', $result['message']);
-    }
-
     public function mulaiPembayaranMidtrans()
     {
         $idPengguna = (int) session()->get('id_pengguna');
