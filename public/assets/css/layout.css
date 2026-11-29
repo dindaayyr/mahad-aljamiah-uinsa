@@ -219,9 +219,9 @@
     color: var(--mahad-primary);
 }
 
-.login-layout > *,
-.registration-layout > *,
-.dashboard-filter-form > * {
+.login-layout>*,
+.registration-layout>*,
+.dashboard-filter-form>* {
     min-width: 0;
 }
 
@@ -459,12 +459,13 @@
 }
 
 @media (max-width: 760px) {
+
     .login-layout,
     .registration-layout {
         grid-template-columns: minmax(0, 1fr) !important;
     }
 
-    .login-layout > div {
+    .login-layout>div {
         padding: 24px !important;
     }
 }
