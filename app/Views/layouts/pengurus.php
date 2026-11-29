@@ -85,5 +85,8 @@
     </div>
 
     <script src="<?= base_url('assets/css/js/app.js') ?>"></script>
+    <script src="<?= base_url('assets/css/js/double-confirm.js') ?>"></script>
+    <script src="<?= base_url('assets/css/js/pengurus-ui.js') ?>"></script>
+    <?= $this->renderSection('scripts') ?>
 </body>
 </html>
