@@ -29,7 +29,23 @@ class App extends BaseConfig
      *
      * @var list<string>
      */
-    public array $allowedHostnames = [];
+    public array $allowedHostnames = [
+        'localhost',
+        '127.0.0.1',
+        '172.20.10.11',
+    ];
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        if (isset($_SERVER['HTTP_HOST'])) {
+            $host = explode(':', (string) $_SERVER['HTTP_HOST'])[0];
+            if ($host !== '' && ! in_array($host, $this->allowedHostnames, true)) {
+                $this->allowedHostnames[] = $host;
+            }
+        }
+    }
 
     /**
      * --------------------------------------------------------------------------
