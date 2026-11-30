@@ -46,7 +46,7 @@ Akun contoh menggunakan hash password bawaan dari dump SQL. Segera ganti passwor
 - Pemilihan jalur Mahasantri Baru/Lama.
 - Formulir pendaftaran bertahap dengan penyimpanan draf dan unggah berkas.
 - Login, lupa password, dan reset password.
-- Instruksi pembayaran Finpay, status pembayaran, riwayat transaksi, dokumen, dan pembatalan dengan konfirmasi.
+- Instruksi pembayaran Midtrans Snap, status pembayaran, riwayat transaksi, dokumen, dan pembatalan dengan konfirmasi.
 
 ### Pengurus
 - Dashboard dan data pendaftar.
@@ -58,19 +58,21 @@ Akun contoh menggunakan hash password bawaan dari dump SQL. Segera ganti passwor
 - Pengaturan periode dan kuota.
 - Audit Trail.
 
-## Pengujian Finpay Payment Simulator
+## Konfigurasi Midtrans
 
-Pembayaran menggunakan Finpay Hosted Payment Development. Calon mahasantri diarahkan ke halaman Finpay untuk memilih metode yang tersedia; VA BTN hanya dapat digunakan bila kanal tersebut telah diaktifkan untuk merchant sandbox.
+Pembayaran menggunakan Midtrans Snap yang sudah terintegrasi. Isi `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_IS_PRODUCTION` di `.env` dengan kredensial dari administrator/merchant Midtrans; jangan menyimpan kredensial tersebut di repository. Daftarkan callback publik HTTPS `/midtrans/callback` pada dashboard Midtrans. Redirect setelah pembayaran bukan bukti transaksi berhasil: status pembayaran diperbarui hanya sesudah callback Midtrans tervalidasi.
 
-1. Daftarkan/login merchant pada [Finpay Sandbox Dashboard](https://dashboard.finpay.id/), lalu ambil Merchant ID dan Merchant Key di **Settings → Credential Access**.
-2. Isi `FINPAY_MERCHANT_ID` dan `FINPAY_MERCHANT_KEY` pada `.env` menggunakan kredensial **Development/Sandbox** saja. Jangan masukkan kredensial produksi ke repository.
-3. Isi `FINPAY_CALLBACK_URL` dengan URL HTTPS publik yang mengarah ke `/finpay/callback`, lalu daftarkan URL yang sama pada merchant. `localhost` tidak dapat menerima webhook; gunakan alamat HTTPS publik untuk pengujian lokal.
-4. `FINPAY_API_BASE_URL` harus `https://devo.finnet.co.id` dan `FINPAY_ENVIRONMENT` harus `development`. `FINPAY_REDIRECT_URL` digunakan untuk kembali ke portal, bukan bukti pembayaran.
-5. Jalankan `php spark migrate` untuk menambahkan metadata Finpay secara aditif. Migration mempertahankan field dan transaksi DOKU terdahulu sebagai histori.
-6. Pilih skema dan tekan **Bayar Sekarang via Finpay**. Untuk mencoba BTN, gunakan [Finpay VA BTN Simulator](https://simulator.finpay.id/va/btn) jika dipilih oleh Hosted Payment. Nomor rekening/VA tidak dibuat secara lokal.
-7. Status tagihan hanya berubah setelah callback dengan signature HMAC-SHA512 valid serta status/nominal order cocok dengan Check Status API Finpay. Pengurus dapat melakukan rekonsiliasi melalui Check Status; tidak ada aksi manual untuk menandai transaksi berhasil.
+Nomor Virtual Account ditentukan oleh kanal pembayaran yang dipilih pada Midtrans Snap. Aplikasi tidak membuat nomor VA lokal; bila nomor VA belum dikembalikan dan tersimpan pada `virtual_account.nomor_va`, email pendaftaran akan mengarahkan pendaftar ke instruksi pembayaran.
 
-Integrasi mengikuti dokumentasi resmi [Hosted Payment](https://docs.finpay.id/finpay-pg/hosted-payment.md), [Notification Callback](https://docs.finpay.id/finpay-pg/after-payment/notification-callback.md), [Status Check](https://docs.finpay.id/finpay-pg/after-payment/status-check-payment-gateway.md), dan [Payment Simulator](https://docs.finpay.id/developer-tools/payment-simulator.md). Transaksi sandbox belum diklaim berhasil sampai kredensial merchant dan callback publik diuji.
+## Notifikasi email otomatis
+
+Atur host, port, enkripsi, akun SMTP, `email.fromEmail`, dan `email.fromName` di `.env` memakai nilai resmi administrator SMTP. Jalankan `php spark migrate` untuk menambah kolom pelacakan email. Untuk pengingat H-7/H-3/H-1, jadwalkan `php spark notifikasi:proses-pengingat` sekali sehari. Email uji ke alamat pribadi menggunakan pendaftar/transaksi nyata tersedia melalui:
+
+```bash
+php spark email:test alamat-anda@example.com ID_PENDAFTARAN pendaftaran
+```
+
+Gunakan skenario `pembayaran-dp`, `pembayaran-cicilan`, `pelunasan`, `pengingat-7`, `pengingat-3`, `pengingat-1`, atau `pembatalan` untuk template lain. Skenario yang membutuhkan pembayaran atau pembatalan hanya dapat dijalankan bila data tersebut memang tercatat di database; perintah tidak membuat transaksi uji.
 
 ## Penyesuaian kapasitas gedung
 

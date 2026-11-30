@@ -3,8 +3,8 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditService;
+use App\Libraries\EmailNotifikasiService;
 use App\Libraries\KuotaService;
-use App\Libraries\NotifikasiService;
 use App\Libraries\PembayaranService;
 use App\Models\BerkasPendaftaranModel;
 use App\Models\DataOrangTuaModel;
@@ -20,7 +20,7 @@ class Pendaftaran extends BaseController
     protected KuotaService $kuotaService;
     protected PembayaranService $pembayaranService;
     protected AuditService $audit;
-    protected NotifikasiService $notif;
+    protected EmailNotifikasiService $emailNotifikasi;
     protected PeriodePendaftaranModel $periodeModel;
     protected DrafFormulirModel $drafModel;
     protected PenggunaModel $penggunaModel;
@@ -35,7 +35,7 @@ class Pendaftaran extends BaseController
         $this->kuotaService      = new KuotaService();
         $this->pembayaranService = new PembayaranService();
         $this->audit             = new AuditService();
-        $this->notif             = new NotifikasiService();
+        $this->emailNotifikasi   = new EmailNotifikasiService();
         $this->periodeModel      = new PeriodePendaftaranModel();
         $this->drafModel         = new DrafFormulirModel();
         $this->penggunaModel     = new PenggunaModel();
@@ -596,13 +596,14 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
             $idPengguna
         );
 
-        $this->notif->kirim($email,
-            'Pendaftaran Ma\'had Berhasil - ' . $noReg,
-            "Assalamu'alaikum {$mhsPayload['nama_lengkap']},\n\nPendaftaran Anda berhasil disimpan dengan nomor registrasi {$noReg}. Silakan masuk ke portal Mahasantri untuk memilih skema dan membuat transaksi melalui Midtrans. Total biaya: Rp " . number_format($biayaTotal, 0, ',', '.') . ". Batas pembayaran pertama: " . date('d M Y, H.i', strtotime($batas24Jam)) . " WIB.",
-            'PENDAFTARAN_BERHASIL',
-            $idPengguna,
-            $idPendaftaran
-        );
+        try {
+            $this->emailNotifikasi->kirimPendaftaran($idPendaftaran);
+        } catch (\Throwable $exception) {
+            log_message('error', 'Email pendaftaran gagal diproses untuk ID pendaftaran {id}: {reason}', [
+                'id' => $idPendaftaran,
+                'reason' => $exception->getMessage(),
+            ]);
+        }
 
         return redirect()->to('mahasantri/status-pembayaran')
             ->with('success', 'Pendaftaran berhasil dikirim. Pilih skema pembayaran untuk melanjutkan melalui Midtrans.');

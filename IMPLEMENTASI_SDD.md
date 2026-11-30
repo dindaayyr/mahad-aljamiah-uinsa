@@ -9,7 +9,7 @@ Dokumen ini merangkum penyesuaian kode pada project CodeIgniter 4 terhadap SDD K
 - Login, lupa kata sandi, dan reset kata sandi.
 - Pemilihan jalur Mahasantri Baru/Lama.
 - Formulir enam langkah, penyimpanan draf, validasi NIM/semester Mahasantri Lama, serta validasi unggahan JPG/PDF maksimal 1 MB.
-- Finpay Hosted Payment Development, tenggat 24 jam, pilihan bayar lunas/angsuran, status pembayaran, riwayat, dokumen, dan pembatalan dua tahap.
+- Midtrans Snap, tenggat 24 jam, pilihan bayar lunas/angsuran, status pembayaran, riwayat, dokumen, dan pembatalan dua tahap.
 
 ### Pengurus
 - Dashboard, data pendaftar, detail pendaftar, dan monitoring pembayaran.
@@ -24,7 +24,7 @@ Dokumen ini merangkum penyesuaian kode pada project CodeIgniter 4 terhadap SDD K
 - Callback pembayaran publik sekarang memakai verifikasi HMAC; signature yang hanya terisi tidak lagi dianggap valid.
 - Skema `LUNAS` dan `ANGSUR_2_KALI` disimpan pada pendaftaran. Tagihan aktif dihitung dari skema dan pembayaran berstatus `TERVERIFIKASI`: lunas Rp8.000.000; angsuran Rp5.000.000 lalu Rp3.000.000.
 - Callback mengunci pendaftaran saat memverifikasi transaksi, membatasi nominal sesuai tahap, mencegah pembayaran berlebih/DP ganda, dan idempoten terhadap referensi yang sudah terverifikasi.
-- Pembayaran pengguna diarahkan ke Finpay Hosted Payment Development. Callback diverifikasi dengan HMAC-SHA512 sesuai dokumentasi Finpay dan dicocokkan melalui Check Status API, order ID, mata uang, status gateway, skema, serta nominal; callback duplikat tidak memproses pembayaran dua kali.
+- Pembayaran pengguna diarahkan ke Midtrans Snap. Callback Midtrans diverifikasi dengan signature SHA-512 dan dicocokkan dengan order ID, nominal, tahap, skema, serta status transaksi; callback duplikat tidak memproses pembayaran dua kali.
 - Validasi pembayaran memeriksa VA aktif, batas pembayaran pertama 24 jam, tenggat pelunasan H-3, nominal tahap, dan status lunas. Pilihan angsuran ditutup saat memasuki tiga hari terakhir, sementara pendaftar yang telah memilih sebelum batas itu tetap mendapat jendela pembayaran pertama 24 jam.
 - Migration `2026-11-26-000005_AddPaymentPlanAndExpiryStatus` menambah kolom nullable `pendaftaran.skema_pembayaran` dan status transaksi `KEDALUWARSA` pada enum aktual. Migration sudah diterapkan tanpa reset database atau menghapus riwayat.
 - Nilai status beasiswa dipetakan ke enum database `BEASISWA` / `NON_BEASISWA`.
@@ -47,10 +47,21 @@ Pemeriksaan lokal: migration sampai versi `000009` sukses; flow transaksi MySQL 
 
 ## Batasan yang masih memerlukan konfigurasi eksternal
 
-- Transaksi Finpay belum dapat diuji end-to-end sampai `FINPAY_MERCHANT_ID`, `FINPAY_MERCHANT_KEY`, dan URL callback HTTPS publik terdaftar/diisi pada merchant sandbox.
-- Aplikasi memakai endpoint development Finpay `https://devo.finnet.co.id/pg/payment/card/initiate` dan Hosted Payment `devo.finpay.id`. Metode BTN tersedia melalui Finpay VA BTN Simulator bila kanal diaktifkan di merchant; aplikasi tidak mengarang nomor VA.
-- Status pembayaran diputuskan dari callback yang signature-nya valid dan status-check Finpay, atau rekonsiliasi Check Status oleh Pengurus. Redirect pengguna tidak menjadi bukti pembayaran dan tidak ada perubahan sukses manual.
-- Transaksi dan kolom DOKU lama tetap dipertahankan sebagai histori database; tidak dipakai lagi untuk pembuatan pembayaran baru.
+- Transaksi Midtrans belum dapat diuji end-to-end sampai `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan URL callback HTTPS publik terdaftar/diisi pada merchant sandbox.
+- Status pembayaran diputuskan dari callback Midtrans yang signature-nya valid dan cocok dengan transaksi tersimpan. Redirect pengguna bukan bukti pembayaran.
+- Kolom gateway lama tetap dipertahankan sebagai histori database; Midtrans tetap menjadi integrasi pembayaran yang berjalan.
 - Email membutuhkan konfigurasi SMTP institusi agar notifikasi benar-benar terkirim.
 - Pengingat terjadwal H-7/H-3/H-1 memerlukan scheduler/cron server; belum dapat berjalan otomatis hanya dengan kunjungan halaman.
+
+## Notifikasi email otomatis
+
+- Email pendaftaran, pembayaran tervalidasi, pelunasan, pembatalan otomatis, dan pengingat menggunakan template HTML responsif berwarna hijau, putih, dan aksen kuning.
+- Konfirmasi pembayaran hanya dipicu sesudah callback Midtrans diverifikasi dan transaksi berstatus `TERVERIFIKASI`. Kunci idempotensi pada `notifikasi_email` mencegah email callback duplikat, termasuk email khusus pelunasan.
+- Riwayat mencatat penerima, jenis notifikasi, nomor pendaftaran, status, waktu kirim, dan pesan gagal. Kredensial SMTP tidak disimpan dalam riwayat/log.
+- Konfigurasikan `email.protocol`, `email.fromEmail`, `email.fromName`, `email.SMTPHost`, `email.SMTPUser`, `email.SMTPPass`, `email.SMTPPort`, `email.SMTPCrypto`, dan `email.SMTPTimeout` pada `.env`. Salin contoh nama variabel dari `.env.example`; isi host, pengguna, kata sandi, dan alamat pengirim resmi dari administrator SMTP.
+- Jalankan migration baru dengan `php spark migrate`.
+- Jadwalkan `php spark notifikasi:proses-pengingat` sekali sehari pada zona waktu `Asia/Jakarta`. Contoh cron Linux: `0 8 * * * cd /path/ke/mahad-uinsa && php spark notifikasi:proses-pengingat`. Pada hosting Windows/XAMPP, buat task harian di Task Scheduler yang menjalankan `php.exe` dengan argumen `spark notifikasi:proses-pengingat` dan direktori kerja project.
+- Uji email pribadi tanpa transaksi buatan: `php spark email:test alamat-anda@example.com ID_PENDAFTARAN skenario`. Skenario: `pendaftaran`, `pembayaran-dp`, `pembayaran-cicilan`, `pelunasan`, `pengingat-7`, `pengingat-3`, `pengingat-1`, dan `pembatalan`. Skenario pembayaran/pembatalan hanya dapat memakai data/transaksi yang benar-benar telah tercatat; uji pengingat perlu pendaftar `SLOT_TENTATIF`. Email uji diberi penanda dan tidak mengubah data.
+- Uji kegagalan SMTP di lingkungan development dengan host SMTP yang tidak dapat dijangkau, kirim email uji ke alamat sendiri, lalu pastikan riwayat berstatus `GAGAL` dan memiliki `pesan_error`; pulihkan konfigurasi SMTP setelahnya. Uji callback duplikat hanya pada transaksi sandbox yang sah dengan mengirim ulang callback valid yang sama dan memastikan satu kunci notifikasi tetap tercatat untuk transaksi tersebut.
+- Proyek saat ini menyimpan nomor VA nullable saat pembuatan transaksi Midtrans, bukan saat pendaftaran. Karena Midtrans Snap belum menyediakan nomor VA BTN sebelum transaksi pembayaran dimulai, email pendaftaran menyebut VA belum diterbitkan dan mengarahkan pendaftar ke instruksi pembayaran; aplikasi tidak mengarang nomor VA. Nomor baru dapat disertakan jika integrasi mengembalikannya dan menyimpannya pada `virtual_account.nomor_va`.
 

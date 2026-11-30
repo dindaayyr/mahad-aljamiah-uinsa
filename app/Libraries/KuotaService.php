@@ -26,7 +26,7 @@ class KuotaService
     protected VirtualAccountModel $vaModel;
     protected PembatalanModel $pembatalanModel;
     protected AuditService $audit;
-    protected NotifikasiService $notif;
+    protected EmailNotifikasiService $emailNotifikasi;
 
     public function __construct()
     {
@@ -36,7 +36,7 @@ class KuotaService
         $this->vaModel          = new VirtualAccountModel();
         $this->pembatalanModel  = new PembatalanModel();
         $this->audit            = new AuditService();
-        $this->notif            = new NotifikasiService();
+        $this->emailNotifikasi  = new EmailNotifikasiService();
     }
 
     /**
@@ -225,15 +225,13 @@ class KuotaService
             null
         );
 
-        if (! empty($pendaftaran['email'])) {
-            $this->notif->kirim(
-                $pendaftaran['email'],
-                'Pendaftaran Ma\'had Dibatalkan Otomatis - ' . $pendaftaran['nomor_registrasi'],
-                "Assalamu'alaikum {$pendaftaran['nama_lengkap']},\n\nPendaftaran Anda dengan nomor registrasi {$pendaftaran['nomor_registrasi']} telah dibatalkan otomatis oleh sistem karena: {$alasan}.\nSlot pendaftaran telah dilepas dan dana yang sudah masuk (jika ada) bersifat non-refundable.",
-                'PEMBATALAN_OTOMATIS',
-                $pendaftaran['id_pengguna'] ?? null,
-                $idPendaftaran
-            );
+        try {
+            $this->emailNotifikasi->kirimPembatalan($idPendaftaran);
+        } catch (\Throwable $exception) {
+            log_message('error', 'Email pembatalan otomatis gagal diproses untuk ID pendaftaran {id}: {reason}', [
+                'id' => $idPendaftaran,
+                'reason' => $exception->getMessage(),
+            ]);
         }
 
         return true;
