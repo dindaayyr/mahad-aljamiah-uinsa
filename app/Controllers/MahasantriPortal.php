@@ -108,17 +108,7 @@ class MahasantriPortal extends BaseController
 
     public function status()
     {
-        $this->kuotaService->prosesPembatalanOtomatis();
-        $data = $this->getDataPendaftaranAktif();
-
-        if (! $data) {
-            return redirect()->to('pendaftaran/pilih-jalur')
-                ->with('info', 'Belum ada data pendaftaran yang tercatat pada akun ini. Silakan pilih jalur pendaftaran.');
-        }
-
-        return view('mahasantri/status', array_merge($data, [
-            'title' => 'Status & Riwayat Pembayaran - SIM Mahasantri',
-        ]));
+        return redirect()->to('/mahasantri/status-pembayaran');
     }
 
     public function instruksiVa()
@@ -128,6 +118,15 @@ class MahasantriPortal extends BaseController
 
     public function unduhDokumen(string $jenis = 'ringkasan')
     {
+        $jenisClean = strtolower(trim($jenis));
+        if (in_array($jenisClean, ['bukti', 'ringkasan', 'berkas'], true)) {
+            $viewName = 'mahasantri/dokumen';
+        } elseif ($jenisClean === 'pernyataan') {
+            $viewName = 'mahasantri/dokumen_pernyataan';
+        } else {
+            return redirect()->to('mahasantri/status')->with('error', 'Jenis dokumen tidak dikenali.');
+        }
+
         $data = $this->getDataPendaftaranAktif();
         if (! $data) {
             return redirect()->to('mahasantri/status')->with('error', 'Data pendaftaran tidak ditemukan.');
@@ -149,9 +148,13 @@ class MahasantriPortal extends BaseController
             (int) session()->get('id_pengguna')
         );
 
-        return view('mahasantri/dokumen', array_merge($data, [
-            'title'      => 'Dokumen Pendaftaran - ' . $data['pendaftaran']['nomor_registrasi'],
-            'jenis'      => $jenis,
+        $docTitle = $jenisClean === 'pernyataan'
+            ? 'Surat Pernyataan - ' . $data['pendaftaran']['nomor_registrasi']
+            : 'Dokumen Pendaftaran - ' . $data['pendaftaran']['nomor_registrasi'];
+
+        return view($viewName, array_merge($data, [
+            'title'      => $docTitle,
+            'jenis'      => $jenisClean,
             'ortu'       => $ortu,
             'kemampuan'  => $kemampuan,
             'berkasList' => $berkasList,

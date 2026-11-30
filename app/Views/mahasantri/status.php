@@ -48,7 +48,8 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <a href="<?= site_url('mahasantri/instruksi-va') ?>" class="btn btn-outline">Instruksi VA BTN</a>
-        <a href="<?= site_url('mahasantri/dokumen/ringkasan') ?>" target="_blank" class="btn btn-primary">Unduh Bukti Pendaftaran</a>
+        <a href="<?= site_url('mahasantri/dokumen/bukti') ?>" target="_blank" class="btn btn-primary">Unduh Bukti Pendaftaran</a>
+        <a href="<?= site_url('mahasantri/dokumen/pernyataan') ?>" target="_blank" class="btn btn-outline">Unduh Surat Pernyataan</a>
     </div>
 </div>
 
@@ -101,8 +102,8 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
     <div class="card-box">
         <h2 style="margin:0 0 12px;font-size:17px;">Dokumen & Berkas Terunggah</h2>
         <div style="font-size:13px;line-height:1.8;">
-            <div>• <a href="<?= site_url('mahasantri/dokumen/ringkasan') ?>" target="_blank">Ringkasan Bukti Pendaftaran & Tagihan</a></div>
-            <div>• <a href="<?= site_url('mahasantri/dokumen/berkas') ?>" target="_blank">Daftar Berkas Tervalidasi (Pasfoto 3x4 & Bukti UKT/UINSA)</a></div>
+            <div>• <a href="<?= site_url('mahasantri/dokumen/bukti') ?>" target="_blank">Ringkasan Bukti Pendaftaran & Tagihan</a></div>
+            <div>• <a href="<?= site_url('mahasantri/dokumen/pernyataan') ?>" target="_blank">Surat Pernyataan Kesediaan Mentaati Tata Tertib</a></div>
         </div>
     </div>
 </div>

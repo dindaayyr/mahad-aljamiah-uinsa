@@ -219,6 +219,16 @@ if ($pilihanJalur === '' && $jalurTersimpan !== '' && $jalurTersimpan !== 'SNBP 
                 <?php elseif ($step === 3): ?>
                     <h2 style="margin:0 0 6px;font-size:20px;">Data Orang Tua / Wali</h2>
                     <div class="grid-2">
+    <div class="form-group">
+        <label class="form-label" for="nama_ayah">Nama ayah *</label>
+        <input type="text" id="nama_ayah" name="nama_ayah" value="<?= esc((string) ($d['nama_ayah'] ?? '')) ?>" required class="form-control">
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="pekerjaan_ayah">Pekerjaan ayah *</label>
+        <input type="text" id="pekerjaan_ayah" name="pekerjaan_ayah" value="<?= esc((string) ($d['pekerjaan_ayah'] ?? '')) ?>" required class="form-control">
+    </div>
+</div>
+                    <div class="grid-2">
                         <div class="form-group">
                             <label class="form-label" for="nama_ibu">Nama ibu *</label>
                             <input type="text" id="nama_ibu" name="nama_ibu" value="<?= esc((string) ($d['nama_ibu'] ?? '')) ?>" required class="form-control">

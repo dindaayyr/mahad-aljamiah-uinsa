@@ -32,7 +32,7 @@ $routes->post('midtrans/callback', 'MidtransCallbackController::handle');
 
 // Portal Mahasantri
 $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']], static function (RouteCollection $routes) {
-    $routes->get('status', 'MahasantriPortal::status');
+    $routes->get('status', 'PortalMahasantriController::index');
     $routes->get('status-pembayaran', 'PortalMahasantriController::index');
     $routes->post('pembayaran/skema', 'PortalMahasantriController::pilihSkema');
     $routes->post('pembayaran/midtrans', 'PortalMahasantriController::mulaiPembayaranMidtrans');

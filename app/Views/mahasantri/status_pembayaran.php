@@ -274,30 +274,43 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
             </div>
 
             <form id="cancelStep2Form" action="<?= base_url('/mahasantri/batalkan') ?>" method="post" style="display:none;">
-                <?= csrf_field() ?>
-                <input type="hidden" id="waktuPeringatan1" name="waktu_peringatan_1" value="">
-                <span class="badge-status st-danger mb-8">Peringatan 2 dari 2 — Konfirmasi Final</span>
-                <div class="form-group">
-                    <label for="cancel_alasan">Alasan pembatalan (opsional)</label>
-                    <input type="text" id="cancel_alasan" name="alasan_pembatalan" placeholder="Contoh: Berhalangan tinggal di asrama">
-                </div>
-                <div class="form-group">
-                    <label for="cancel_keyword">Ketik kata kunci <strong>BATALKAN</strong> untuk konfirmasi <span class="req">*</span></label>
-                    <input type="text" id="cancel_keyword" name="kata_kunci_batalkan" placeholder="Ketik BATALKAN" required>
-                </div>
-                <div class="form-group">
-                    <label class="checkbox-inline">
-                        <input type="checkbox" name="konfirmasi_langkah_1" value="1" required>
-                        <span>Saya menyetujui pembatalan bersifat final dan dana non-refundable.</span>
-                    </label>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" id="btnBackToCancelStep1" class="btn btn-outline">← Kembali ke Peringatan 1</button>
-                    <button type="submit" class="btn btn-danger">Konfirmasi Batalkan Pendaftaran</button>
-                </div>
-            </form>
-        </div>
+    <?= csrf_field() ?>
+    <input type="hidden" id="waktuPeringatan1" name="waktu_peringatan_1" value="">
+    <span class="badge-status st-danger mb-8">Peringatan 2 dari 2 — Konfirmasi Final</span>
+
+    <div class="form-group">
+        <label class="form-label" for="cancel_alasan">Alasan pembatalan <span class="muted-sm">(opsional)</span></label>
+        <textarea id="cancel_alasan" name="alasan_pembatalan" rows="2" maxlength="255" class="form-control" placeholder="Contoh: Berhalangan tinggal di asrama"></textarea>
     </div>
+    <div class="form-group">
+        <label class="form-label" for="cancel_keyword">Ketik <strong>BATALKAN</strong> untuk melanjutkan <span class="req">*</span></label>
+        <input type="text" id="cancel_keyword" name="kata_kunci_batalkan" class="form-control" placeholder="BATALKAN" autocomplete="off" required>
+    </div>
+    <div class="form-group">
+        <label class="checkbox-inline">
+            <input type="checkbox" id="cancel_setuju" name="konfirmasi_langkah_1" value="1" required>
+            <span>Saya menyetujui pembatalan bersifat final dan dana non-refundable.</span>
+        </label>
+    </div>
+    <div class="modal-actions">
+        <button type="button" id="btnBackToCancelStep1" class="btn btn-outline">← Kembali</button>
+        <button type="submit" id="btnKonfirmasiBatal" class="btn btn-danger" disabled>Batalkan Pendaftaran</button>
+    </div>
+    <script>
+    (function () {
+        var kata = document.getElementById('cancel_keyword');
+        var setuju = document.getElementById('cancel_setuju');
+        var tombol = document.getElementById('btnKonfirmasiBatal');
+        if (!kata || !setuju || !tombol) { return; }
+        var cek = function () {
+            tombol.disabled = !(kata.value.trim().toUpperCase() === 'BATALKAN' && setuju.checked);
+        };
+        kata.addEventListener('input', cek);
+        setuju.addEventListener('change', cek);
+        cek();
+    })();
+    </script>
+</form>
 <?php endif; ?>
 <?= $this->endSection() ?>
 
