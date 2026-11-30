@@ -29,7 +29,7 @@ Dokumen ini merangkum penyesuaian kode pada project CodeIgniter 4 terhadap SDD K
 - Migration `2026-11-26-000005_AddPaymentPlanAndExpiryStatus` menambah kolom nullable `pendaftaran.skema_pembayaran` dan status transaksi `KEDALUWARSA` pada enum aktual. Migration sudah diterapkan tanpa reset database atau menghapus riwayat.
 - Nilai status beasiswa dipetakan ke enum database `BEASISWA` / `NON_BEASISWA`.
 - Jadwal Gelombang I dan II memakai data periode yang sama pada database, portal, pengaturan, dan dashboard; tanggal/status tampilan dihitung dalam zona waktu `Asia/Jakarta`.
-- Gelombang I TA 2026/2027: 16 Agustus–10 September 2026, tenggat pelunasan 8 September, status administrasi ditutup. Gelombang II: 26 November–31 Desember 2026, tenggat pelunasan 28 Desember, dibuka selama tanggal dan administrasi mengizinkan.
+- Gelombang I TA 2026/2027: 16 Agustus–15 September 2026, tenggat pelunasan 12 September, status administrasi ditutup. Gelombang II: 30 November–8 Desember 2026, tenggat pelunasan 5 Desember, dibuka selama tanggal dan administrasi mengizinkan. Durasi gelombang mengikuti SDD (31 hari dan 9 hari) dan jadwal demo dapat disegarkan dengan database/align_period_sdd.sql.
 - Pendaftaran simulasi tetap ditandai melalui `pendaftaran.is_simulasi` dan tidak membuat transaksi pembayaran. Perhitungan kuota gabungan menghitung pendaftaran asli maupun simulasi berstatus `TERDAFTAR` atau `MUKIM_RESMI`, serta mengabaikan pendaftaran dibatalkan/status lain.
 - Penempatan kamar mendukung riwayat perpindahan pada `penempatan_kamar`; kapasitas kamar/gedung dan perubahan kapasitas master diserialisasi dengan transaksi serta lock, dan hanya pendaftaran `MUKIM_RESMI` yang dapat ditempatkan.
 - Migration `2026-11-29-000009_AddCheckinPasfotoVerification` memastikan checklist pasfoto tersimpan pada `checkin.dok_pasfoto` di database yang dibangun dari migration maupun SQL dump.
@@ -38,6 +38,8 @@ Dokumen ini merangkum penyesuaian kode pada project CodeIgniter 4 terhadap SDD K
 - Operasi pencatatan pembayaran manual lama dibatasi untuk Pengurus pada mode development; halaman `/pembayaran` diarahkan ke halaman sesuai peran.
 
 ## Periode lokal dan pengujian
+
+- DemoPendaftarSeeder membuat 30 pendaftar demo (is_simulasi = 0) yang dapat dihapus dengan database/hapus_data_demo.sql, dan harus dibersihkan sebelum pemakaian sungguhan.
 
 Database lokal sebelumnya memiliki 6 pendaftaran Gelombang I dan belum memiliki pendaftar Gelombang II. Migration terbaru menyelaraskan tanggal kedua gelombang tanpa menghapus relasi atau transaksi. `DemoGelombangDuaSeeder` membuat tiga akun dan pendaftaran fiktif yang diberi penanda simulasi, nonaktif untuk login, dan tanpa transaksi pembayaran. Pendaftaran simulasi berstatus aktif tetap tercakup dalam kuota gabungan, sesuai aturan kuota bersama. Kuota pendaftaran yang tersimpan tetap menjadi sumber kapasitas resmi; kapasitas gedung/kamar dihitung dari tabel master dan penempatan aktif.
 

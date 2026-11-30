@@ -16,7 +16,11 @@
     $uri = service('uri');
     $seg2 = (string) ($uri->getSegment(2) ?? '');
     $namaPengurus = (string) ($session->get('nama_lengkap') ?? 'Pengurus Ma\'had');
-    $labelPeriode = (string) ($labelPeriode ?? 'Periode belum dipilih');
+       if (empty($labelPeriode)) {
+        $periodeAktif = (new \App\Libraries\KuotaService())->getPeriodeAktif();
+        $labelPeriode = (string) ($periodeAktif['nama_periode'] ?? 'Belum ada periode');
+    }
+    $labelPeriode = (string) $labelPeriode;
     ?>
     <div class="admin-shell">
         <aside class="admin-sidebar">

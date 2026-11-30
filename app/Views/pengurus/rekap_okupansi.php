@@ -24,6 +24,8 @@
             <option value="PUTRA" <?= $asramaFilter === 'PUTRA' ? 'selected' : '' ?>>Putra</option>
             <option value="PUTRI" <?= $asramaFilter === 'PUTRI' ? 'selected' : '' ?>>Putri</option>
         </select>
+
+        <span class="badge badge-neutral">Cakupan: <?= esc((string) ($labelPeriode ?? 'Semua Periode')) ?></span>
     </form>
 </div>
 
@@ -31,7 +33,7 @@
     <div class="card-metric">
         <small class="muted">TOTAL KAPASITAS</small>
         <div class="metric-big"><?= (int) $totalKapasitas ?></div>
-        <p class="metric-sub">Seluruh gedung terfilter</p>
+        <p class="metric-sub">Kapasitas kamar terdaftar</p>
     </div>
     <div class="card-metric">
         <small class="muted">TERISI MUKIM RESMI</small>
@@ -97,7 +99,10 @@
                     <tr>
                         <td><strong><?= esc((string) $rg['nama_gedung']) ?></strong></td>
                         <td><span class="badge-gray"><?= esc((string) $rg['jenis_asrama']) ?></span></td>
-                        <td><?= (int) $rg['kapasitas'] ?></td>
+                        <td>
+                            <strong><?= (int) $rg['kapasitas'] ?></strong>
+                            <br><small class="muted">Batas gedung: <?= (int) ($rg['batas_gedung'] ?? 0) ?></small>
+                        </td>
                         <td><strong><?= (int) $rg['terisi'] ?></strong></td>
                         <td><?= (int) $rg['sisa'] ?></td>
                         <td><?= esc((string) $rg['persen']) ?>%</td>

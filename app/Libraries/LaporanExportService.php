@@ -12,7 +12,7 @@ class LaporanExportService
         $lines[] = $this->csvRow(['Dicetak Pada', date('d M Y H:i') . ' WIB']);
         $lines[] = $this->csvRow(['Keterangan', 'Dana yang masuk merupakan penerimaan UIN Sunan Ampel Surabaya']);
         $lines[] = '';
-        $lines[] = $this->csvRow(['Kategori', 'Total Kuota', 'LUNAS', 'SLOT_TENTATIF', 'Terisi', 'Sisa Kuota', 'Persentase Terisi', 'Dana Masuk (Rp)']);
+        $lines[] = $this->csvRow(['Kategori', 'Kuota gabungan (termasuk simulasi)', 'Lunas (per periode terpilih)', 'Slot Tentatif (per periode terpilih)', 'Terisi', 'Sisa Kuota', 'Persentase Terisi', 'Dana Masuk (per periode terpilih) (Rp)']);
 
         foreach ($rows as $r) {
             $lines[] = $this->csvRow([
@@ -45,6 +45,7 @@ class LaporanExportService
         $lines[] = '';
         $lines[] = $this->csvRow(['Total Status Lunas', 'Rp ' . number_format((float) ($ringkasan['dana_lunas'] ?? 0), 0, ',', '.')]);
         $lines[] = $this->csvRow(['Penerimaan Slot Tentatif', 'Rp ' . number_format((float) ($ringkasan['dana_tentatif'] ?? 0), 0, ',', '.')]);
+        $lines[] = $this->csvRow(['Dana Pendaftar Dibatalkan (Non-Refundable)', 'Rp ' . number_format((float) ($ringkasan['dana_lainnya'] ?? 0), 0, ',', '.')]);
         $lines[] = $this->csvRow(['Estimasi Sisa Tagihan', 'Rp ' . number_format((float) ($ringkasan['sisa_tagihan'] ?? 0), 0, ',', '.')]);
 
         return "\xEF\xBB\xBF" . implode("\r\n", $lines);
@@ -72,6 +73,7 @@ class LaporanExportService
         $totalDanaMasuk = number_format((float) ($ringkasan['total_dana_masuk'] ?? 0), 0, ',', '.');
         $danaLunas      = number_format((float) ($ringkasan['dana_lunas'] ?? 0), 0, ',', '.');
         $danaTentatif   = number_format((float) ($ringkasan['dana_tentatif'] ?? 0), 0, ',', '.');
+        $danaLainnya    = number_format((float) ($ringkasan['dana_lainnya'] ?? 0), 0, ',', '.');
         $sisaTagihan    = number_format((float) ($ringkasan['sisa_tagihan'] ?? 0), 0, ',', '.');
         $periodeEsc     = htmlspecialchars($judulPeriode, ENT_QUOTES, 'UTF-8');
         $waktuCetak     = date('d M Y, H:i') . ' WIB';
@@ -105,13 +107,13 @@ class LaporanExportService
     <thead>
       <tr>
         <th>Kategori</th>
-        <th class="num">Kuota</th>
-        <th class="num">Lunas</th>
-        <th class="num">Slot Tentatif</th>
+        <th class="num">Kuota gabungan (termasuk simulasi)</th>
+        <th class="num">Lunas (per periode terpilih)</th>
+        <th class="num">Slot Tentatif (per periode terpilih)</th>
         <th class="num">Terisi</th>
         <th class="num">Sisa Kuota</th>
         <th class="num">Terisi (%)</th>
-        <th class="num">Dana Masuk</th>
+        <th class="num">Dana Masuk (per periode terpilih)</th>
       </tr>
     </thead>
     <tbody>
@@ -131,6 +133,7 @@ class LaporanExportService
   <div class="summary">
     <div class="box"><strong>Total Status Lunas</strong><br>Rp {$danaLunas}</div>
     <div class="box"><strong>Penerimaan Slot Tentatif</strong><br>Rp {$danaTentatif}</div>
+    <div class="box"><strong>Dana Pendaftar Dibatalkan</strong><br>Rp {$danaLainnya}</div>
     <div class="box"><strong>Estimasi Sisa Tagihan</strong><br>Rp {$sisaTagihan}</div>
   </div>
   <p class="note"><strong>Catatan:</strong> Dana yang masuk merupakan penerimaan UIN Sunan Ampel Surabaya (untuk pelaporan ke Rektor, tembusan Pusat Bisnis).</p>

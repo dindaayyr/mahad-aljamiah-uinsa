@@ -6,6 +6,27 @@
         <h1>Monitoring Pembayaran</h1>
         <p class="muted">Pemantauan transaksi Virtual Account BTN otomatis, pelunasan cicilan, dan kuota asrama Putra/Putri.</p>
     </div>
+    <?php
+    // Susun URL dasar dengan filter periode aktif agar tab-link tetap membawa filter
+    $periodeQs = $idPeriode !== null ? '&periode=' . (int) $idPeriode : '';
+    ?>
+</div>
+
+<!-- Filter Periode -->
+<div class="card-box filter-periode-box mb-16">
+    <form method="get" action="<?= base_url('/pengurus/pembayaran') ?>" class="filter-periode-form">
+        <label for="filterPeriode" class="filter-periode-label">Periode:</label>
+        <select id="filterPeriode" name="periode" class="select-compact" onchange="this.form.submit()">
+            <option value="">Semua gelombang</option>
+            <?php foreach ($periodes as $p): ?>
+                <option value="<?= (int) $p['id_periode'] ?>"
+                    <?= ($idPeriode !== null && (int) $p['id_periode'] === $idPeriode) ? 'selected' : '' ?>>
+                    <?= esc((string) $p['nama_periode']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <span class="badge badge-neutral filter-periode-badge">Cakupan: <?= esc((string) $labelCakupan) ?></span>
+    </form>
 </div>
 
 <!-- 4 Kartu KPI Pembayaran -->
@@ -13,12 +34,12 @@
     <div class="card-metric">
         <small class="muted">DANA MASUK TERVERIFIKASI</small>
         <div class="metric-big">Rp <?= number_format((float) $danaMasuk, 0, ',', '.') ?></div>
-        <p class="metric-sub">Otomatis via VA BTN</p>
+        <p class="metric-sub"><?= esc((string) $labelCakupan) ?> • via VA BTN</p>
     </div>
     <div class="card-metric">
         <small class="muted">PENDAFTAR LUNAS / MUKIM</small>
         <div class="metric-big text-green"><?= (int) $jumlahLunas ?></div>
-        <p class="metric-sub">Biaya penuh Rp 8.000.000</p>
+        <p class="metric-sub"><?= esc((string) $labelCakupan) ?></p>
     </div>
     <div class="card-metric">
         <small class="muted">BELUM LUNAS / CICILAN</small>
@@ -27,20 +48,28 @@
     </div>
     <div class="card-metric">
         <small class="muted">SISA KUOTA BARU (PUTRA / PUTRI)</small>
-        <div class="metric-big"><?= (int) $sisaBaruPutra ?> / <?= (int) $sisaBaruPutri ?></div>
-        <p class="metric-sub">Putra / Putri tersedia</p>
+        <?php if ($idPeriode !== null && $idPeriode > 0): ?>
+            <div class="metric-big"><?= (int) $sisaBaruPutra ?> / <?= (int) $sisaBaruPutri ?></div>
+            <p class="metric-sub">Putra / Putri tersedia</p>
+        <?php else: ?>
+            <div class="metric-sub text-warn" style="font-weight:600;margin:10px 0 6px;">Pilih satu periode untuk melihat sisa kuota</div>
+            <p class="metric-sub">Cakupan saat ini: Semua gelombang</p>
+        <?php endif; ?>
     </div>
 </div>
 
 <div class="card-box">
     <div class="tabs-bar mb-16">
-        <a href="<?= base_url('/pengurus/pembayaran?tab=belum-lunas') ?>" class="tab-link <?= $tab === 'belum-lunas' ? 'active' : '' ?>">Belum Lunas (<?= (int) $jumlahBelumLunas ?>)</a>
-        <a href="<?= base_url('/pengurus/pembayaran?tab=riwayat-lunas') ?>" class="tab-link <?= $tab === 'riwayat-lunas' ? 'active' : '' ?>">Riwayat Lunas (<?= (int) $jumlahLunas ?>)</a>
-        <a href="<?= base_url('/pengurus/pembayaran?tab=semua') ?>" class="tab-link <?= $tab === 'semua' ? 'active' : '' ?>">Semua Transaksi</a>
+        <a href="<?= base_url('/pengurus/pembayaran?tab=belum-lunas' . $periodeQs) ?>" class="tab-link <?= $tab === 'belum-lunas' ? 'active' : '' ?>">Belum Lunas (<?= (int) $jumlahBelumLunas ?>)</a>
+        <a href="<?= base_url('/pengurus/pembayaran?tab=riwayat-lunas' . $periodeQs) ?>" class="tab-link <?= $tab === 'riwayat-lunas' ? 'active' : '' ?>">Riwayat Lunas (<?= (int) $jumlahLunas ?>)</a>
+        <a href="<?= base_url('/pengurus/pembayaran?tab=semua' . $periodeQs) ?>" class="tab-link <?= $tab === 'semua' ? 'active' : '' ?>">Semua Transaksi</a>
     </div>
 
     <form action="<?= base_url('/pengurus/pembayaran') ?>" method="get" class="filter-bar mb-16">
         <input type="hidden" name="tab" value="<?= esc($tab) ?>">
+        <?php if ($idPeriode !== null): ?>
+            <input type="hidden" name="periode" value="<?= (int) $idPeriode ?>">
+        <?php endif; ?>
         <input type="text" name="q" value="<?= esc((string) $filters['q']) ?>" placeholder="Cari referensi, nama, no. reg, atau VA..." class="input-search">
 
         <select name="jenis_bayar" class="select-compact">

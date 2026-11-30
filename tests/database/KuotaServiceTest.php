@@ -98,7 +98,7 @@ final class KuotaServiceTest extends CIUnitTestCase
         $this->assertSame(1, $service->hitungTerpakai(2, 'BARU', 'PUTRA'));
     }
 
-    public function testCombinedQuotaCountsBothWavesAndSimulationsButOnlyQuotaStatuses(): void
+    public function testCombinedQuotaCountsBothWavesAndSimulationsAndActiveStatuses(): void
     {
         $this->buatPeriodeDenganKuota(1, 150);
         $this->buatPeriodeDenganKuota(2, 150);
@@ -115,11 +115,11 @@ final class KuotaServiceTest extends CIUnitTestCase
         $this->buatPendaftaranBerjumlah(2, 1, 'DIBATALKAN', false, 'BARU', 'PUTRA');
         $this->buatPendaftaranBerjumlah(2, 1, 'SLOT_TENTATIF', false, 'BARU', 'PUTRA');
 
-        $this->assertSame(38, $service->hitungTerpakaiGabungan('2026/2027', 'BARU', 'PUTRA'));
+        $this->assertSame(39, $service->hitungTerpakaiGabungan('2026/2027', 'BARU', 'PUTRA'));
         $this->assertSame(43, $service->hitungTerpakaiGabungan('2026/2027', 'BARU', 'PUTRI'));
         $this->assertSame(9, $service->hitungTerpakaiGabungan('2026/2027', 'LAMA', 'PUTRA'));
         $this->assertSame(6, $service->hitungTerpakaiGabungan('2026/2027', 'LAMA', 'PUTRI'));
-        $this->assertSame(38, $service->hitungTerpakaiSdGelombang(2, 'BARU', 'PUTRA'));
+        $this->assertSame(39, $service->hitungTerpakaiSdGelombang(2, 'BARU', 'PUTRA'));
     }
 
     public function testFinalSlotLockRejectsTheNextTransactionWhenCapacityIsConsumed(): void

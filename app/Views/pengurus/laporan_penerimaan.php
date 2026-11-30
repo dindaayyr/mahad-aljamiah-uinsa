@@ -15,7 +15,7 @@
 <div class="card-box mb-16">
     <form action="<?= base_url('/pengurus/laporan') ?>" method="get" class="filter-bar">
         <select name="periode_id" class="select-compact" onchange="this.form.submit()">
-            <option value="0" <?= (int) $periodeId === 0 ? 'selected' : '' ?>>Seluruh Tahun Akademik</option>
+            <option value="0" <?= (int) $periodeId === 0 ? 'selected' : '' ?>>Semua Gelombang</option>
             <?php foreach ($periodes as $p): ?>
                 <option value="<?= (int) $p['id_periode'] ?>" <?= (int) $periodeId === (int) $p['id_periode'] ? 'selected' : '' ?>>
                     <?= esc((string) $p['nama_periode']) ?>
@@ -52,7 +52,7 @@
 <div class="card-box mb-20">
     <div class="flex-between">
         <div>
-            <strong>Ringkasan kuota periode</strong>
+            <strong>Ringkasan kuota gabungan (termasuk simulasi)</strong>
             <p class="metric-sub">
                 Total <?= (int) $ringkasan['total_kuota'] ?> • Terisi <?= (int) $ringkasan['total_terisi'] ?> •
                 Tersisa <?= (int) $ringkasan['total_sisa_kuota'] ?>
@@ -65,16 +65,21 @@
     </div>
 </div>
 
-<div class="grid-2 mb-20">
+<div class="grid-3 mb-20">
     <div class="card-box">
         <small class="muted">ALOKASI DANA DARI LUNAS</small>
         <div class="metric-big mt-4">Rp <?= number_format((float) $ringkasan['dana_lunas'], 0, ',', '.') ?></div>
-        <p class="muted-sm"><?= (int) $ringkasan['total_lunas'] ?> pendaftar × Rp 8.000.000</p>
+        <p class="muted-sm"><?= (int) $ringkasan['total_lunas'] ?> pendaftar lunas terverifikasi</p>
     </div>
     <div class="card-box">
         <small class="muted">ALOKASI DANA DARI SLOT TENTATIF</small>
         <div class="metric-big mt-4">Rp <?= number_format((float) $ringkasan['dana_tentatif'], 0, ',', '.') ?></div>
-        <p class="muted-sm"><?= (int) $ringkasan['total_tentatif'] ?> pendaftar × Rp 5.000.000</p>
+        <p class="muted-sm"><?= (int) $ringkasan['total_tentatif'] ?> pendaftar termin cicilan DP</p>
+    </div>
+    <div class="card-box">
+        <small class="muted">DANA DARI PENDAFTAR DIBATALKAN</small>
+        <div class="metric-big mt-4">Rp <?= number_format((float) ($ringkasan['dana_lainnya'] ?? 0), 0, ',', '.') ?></div>
+        <p class="muted-sm">Non-refundable (status batal / tidak mukim)</p>
     </div>
 </div>
 
@@ -85,13 +90,13 @@
             <thead>
                 <tr>
                     <th>Kategori</th>
-                    <th>Total Kuota</th>
-                    <th>Lunas</th>
-                    <th>Slot Tentatif</th>
+                    <th>Kuota gabungan (termasuk simulasi)</th>
+                    <th>Lunas (per periode terpilih)</th>
+                    <th>Slot Tentatif (per periode terpilih)</th>
                     <th>Total Terisi</th>
                     <th>Sisa</th>
                     <th>Persentase</th>
-                    <th>Dana Masuk</th>
+                    <th>Dana Masuk (per periode terpilih)</th>
                 </tr>
             </thead>
             <tbody>

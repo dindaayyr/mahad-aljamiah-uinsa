@@ -42,7 +42,7 @@
                     Batas Maksimal Mahasantri Lama: <strong><?= (int) ($periodeAktif['kuota_maks_lama'] ?? 0) ?> orang</strong>
                 </p>
                 <p class="muted-sm" style="margin-top:4px;color:var(--mahad-warning, #b45309);">
-                    <strong>Sistem Kuota Gabungan:</strong> Angka "terpakai" mencakup pendaftar aktif dari SEMUA gelombang sebelumnya + gelombang ini.
+                    <strong>Sistem Kuota Gabungan:</strong> Angka "terpakai" mencakup seluruh pendaftar aktif (asli dan simulasi: status TERDAFTAR, SLOT_TENTATIF, LUNAS, MUKIM_RESMI) dari SEMUA gelombang sebelumnya + gelombang ini.
                     Kapasitas yang ditetapkan adalah kapasitas total penerimaan tahun ajaran ini.
                 </p>
             </div>
@@ -179,6 +179,23 @@
             <label for="tgl_tenggat_baru">Batas Pelunasan <span class="req">*</span></label>
             <input type="date" id="tgl_tenggat_baru" name="tgl_tenggat_pelunasan" required>
         </div>
+
+        <?php $hasPeriodeAcuan = ! empty($periodes); ?>
+        <div class="grid-3 mt-8">
+            <div class="form-group">
+                <label for="biaya_total_baru">Biaya Total (Rp) <?= $hasPeriodeAcuan ? '<small class="muted">(opsional)</small>' : '<span class="req">*</span>' ?></label>
+                <input type="number" id="biaya_total_baru" name="biaya_total" min="0" value="<?= esc(old('biaya_total', '')) ?>" placeholder="<?= $hasPeriodeAcuan ? 'Salin dari acuan' : 'Contoh: 8000000' ?>" <?= $hasPeriodeAcuan ? '' : 'required' ?>>
+            </div>
+            <div class="form-group">
+                <label for="biaya_dp_baru">DP Minimal (Rp) <?= $hasPeriodeAcuan ? '<small class="muted">(opsional)</small>' : '<span class="req">*</span>' ?></label>
+                <input type="number" id="biaya_dp_baru" name="biaya_dp_minimal" min="0" value="<?= esc(old('biaya_dp_minimal', '')) ?>" placeholder="<?= $hasPeriodeAcuan ? 'Salin dari acuan' : 'Contoh: 5000000' ?>" <?= $hasPeriodeAcuan ? '' : 'required' ?>>
+            </div>
+            <div class="form-group">
+                <label for="kuota_maks_lama_baru">Maks. Santri Lama <?= $hasPeriodeAcuan ? '<small class="muted">(opsional, maks 40)</small>' : '<span class="req">*</span>' ?></label>
+                <input type="number" id="kuota_maks_lama_baru" name="kuota_maks_lama" min="0" max="40" value="<?= esc(old('kuota_maks_lama', '')) ?>" placeholder="<?= $hasPeriodeAcuan ? 'Salin (maks 40)' : 'Maks 40' ?>" <?= $hasPeriodeAcuan ? '' : 'required' ?>>
+            </div>
+        </div>
+
         <button type="submit" class="btn btn-outline">Tambah Periode Baru</button>
     </form>
 </div>

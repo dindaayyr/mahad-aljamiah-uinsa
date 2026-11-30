@@ -179,7 +179,7 @@
                 </select>
             </div>
 
-            <div class="grid-3">
+            <div class="grid-2">
                 <div class="form-group">
                     <label for="nomor_kamar">Nomor Kamar <span class="req">*</span></label>
                     <input type="text" id="nomor_kamar" name="nomor_kamar" placeholder="Contoh: PA-105" required>
@@ -189,10 +189,12 @@
                     <input type="number" id="kamar_lantai" name="lantai" min="1" max="20" value="1" required>
                     <small class="muted-sm" id="kamar_lantai_hint" style="display:block;margin-top:4px;font-size:11.5px;color:var(--mahad-muted);"></small>
                 </div>
-                <div class="form-group">
-                    <label for="kamar_kapasitas">Kapasitas <span class="req">*</span></label>
-                    <input type="number" id="kamar_kapasitas" name="kapasitas" min="1" max="20" value="4" required>
-                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="kamar_kapasitas">Kapasitas (Tempat Tidur) <span class="req">*</span></label>
+                <input type="number" id="kamar_kapasitas" name="kapasitas" min="1" max="20" value="4" required>
+                <small class="form-hint">Jumlah mahasantri yang dapat menempati kamar ini (biasanya 2–4 orang).</small>
             </div>
 
             <div class="modal-actions">

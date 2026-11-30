@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\KuotaService;
 use App\Libraries\LaporanExportService;
+use App\Libraries\PembayaranService;
 use App\Models\PembayaranModel;
 use App\Models\PeriodePendaftaranModel;
 
@@ -12,12 +13,14 @@ class LaporanPengurusController extends BaseController
     protected PeriodePendaftaranModel $periodeModel;
     protected PembayaranModel $pembayaranModel;
     protected LaporanExportService $exportService;
+    protected PembayaranService $pembayaranService;
 
     public function __construct()
     {
-        $this->periodeModel     = new PeriodePendaftaranModel();
-        $this->pembayaranModel  = new PembayaranModel();
-        $this->exportService    = new LaporanExportService();
+        $this->periodeModel      = new PeriodePendaftaranModel();
+        $this->pembayaranModel   = new PembayaranModel();
+        $this->exportService     = new LaporanExportService();
+        $this->pembayaranService = new PembayaranService();
     }
 
     protected function susunDataLaporan(int $periodeId): array
@@ -29,6 +32,19 @@ class LaporanPengurusController extends BaseController
             ['kategori' => 'LAMA', 'asrama' => 'PUTRA', 'label' => 'Mahasantri Lama Putra'],
             ['kategori' => 'LAMA', 'asrama' => 'PUTRI', 'label' => 'Mahasantri Lama Putri'],
         ];
+
+        if ($periodeId > 0) {
+            $periodeAcuan = $this->periodeModel->find($periodeId);
+        } else {
+            $periodeAcuan = $this->periodeModel
+                ->orderBy('tahun_ajaran', 'DESC')
+                ->orderBy('gelombang_ke', 'DESC')
+                ->first();
+        }
+
+        $tahunAjaran    = $periodeAcuan ? (string) $periodeAcuan['tahun_ajaran'] : '';
+        $idPeriodeAcuan = $periodeAcuan ? (int) $periodeAcuan['id_periode'] : 0;
+        $kuotaService   = new KuotaService();
 
         $rows = [];
         $totalLunas = 0;
@@ -53,50 +69,35 @@ class LaporanPengurusController extends BaseController
                 ->where('is_simulasi', 0)
                 ->where('status_pendaftaran', 'SLOT_TENTATIF');
 
-            $baseAktif = $db->table('pendaftaran')
-                ->where('kategori_pendaftar', $cat['kategori'])
-                ->where('jenis_asrama', $cat['asrama'])
-                ->where('is_simulasi', 0)
-                ->whereIn('status_pendaftaran', KuotaService::STATUS_PENDAFTARAN_MENGISI_KUOTA);
-
-            $kuotaKatBuilder = $db->table('kuota')
-                ->selectSum('jumlah_kuota', 'total')
-                ->where('kategori_pendaftar', $cat['kategori'])
-                ->where('jenis_asrama', $cat['asrama']);
-
             if ($periodeId > 0) {
                 $baseLunas->where('id_periode', $periodeId);
                 $baseTentatif->where('id_periode', $periodeId);
-                $baseAktif->where('id_periode', $periodeId);
-                $kuotaKatBuilder->where('id_periode', $periodeId);
             }
 
             $jmlLunas = (int) $baseLunas->countAllResults();
             $jmlTentatif = (int) $baseTentatif->countAllResults();
-            $jmlTerisi = (int) $baseAktif->countAllResults();
-            $kuotaKatRow = $kuotaKatBuilder->get()->getRowArray();
-            $kuotaKat = (int) ($kuotaKatRow['total'] ?? 0);
+
+            $kuotaRow = $db->table('kuota')
+                ->where('id_periode', $idPeriodeAcuan)
+                ->where('kategori_pendaftar', $cat['kategori'])
+                ->where('jenis_asrama', $cat['asrama'])
+                ->get()
+                ->getRowArray();
+            $kuotaKat = (int) ($kuotaRow['jumlah_kuota'] ?? 0);
+
+            $jmlTerisi = $kuotaService->hitungTerpakaiGabungan($tahunAjaran, $cat['kategori'], $cat['asrama']);
             $sisaKat = max(0, $kuotaKat - $jmlTerisi);
             $persentaseKat = $kuotaKat > 0
                 ? (int) round(min(100, ($jmlTerisi / $kuotaKat) * 100))
                 : 0;
 
-            $danaKatBuilder = $this->pembayaranModel
-                ->select('COALESCE(SUM(pembayaran.nominal), 0) AS total')
-                ->join('virtual_account', 'virtual_account.id_va = pembayaran.id_va', 'inner')
-                ->join('pendaftaran', 'pendaftaran.id_pendaftaran = virtual_account.id_pendaftaran', 'inner')
-                ->where('pendaftaran.kategori_pendaftar', $cat['kategori'])
-                ->where('pendaftaran.jenis_asrama', $cat['asrama'])
-                ->where('pendaftaran.is_simulasi', 0)
-                ->whereIn('pendaftaran.status_pendaftaran', ['SLOT_TENTATIF', 'LUNAS', 'MUKIM_RESMI'])
-                ->where('pembayaran.status_pembayaran', 'TERVERIFIKASI');
-
-            if ($periodeId > 0) {
-                $danaKatBuilder->where('pendaftaran.id_periode', $periodeId);
-            }
-
-            $danaKatRow = $danaKatBuilder->get()->getRowArray();
-            $danaKat = (float) ($danaKatRow['total'] ?? 0);
+            // Dana masuk per kategori via PembayaranService (sama sumbernya dengan hitungDanaMasuk total).
+            // Status dihitung: SLOT_TENTATIF, LUNAS, MUKIM_RESMI (terverifikasi).
+            $danaKat = $this->pembayaranService->hitungDanaMasukPerKategori(
+                $periodeId > 0 ? $periodeId : null,
+                $cat['kategori'],
+                $cat['asrama']
+            );
 
             $rows[] = [
                 'kategori_label'  => $cat['label'],
@@ -115,11 +116,13 @@ class LaporanPengurusController extends BaseController
             $totalKuota += $kuotaKat;
             $totalSisaKuota += $sisaKat;
             $totalDanaMasuk += $danaKat;
-            $danaLunas += ($jmlLunas * 8000000.0);
-            $danaTentatif += ($jmlTentatif * 5000000.0);
         }
 
-        $sisaTagihan = $totalTentatif * 3000000.0;
+        // Sisa tagihan nyata via service (bukan estimasi tarif tetap)
+        $idPeriodeArg = $periodeId > 0 ? $periodeId : null;
+        $sisaTagihan  = $this->pembayaranService->hitungSisaTagihan($idPeriodeArg);
+        // Alokasi dana per status (dari DB, bukan tarif tetap)
+        $alokasi      = $this->pembayaranService->hitungAlokasiDana($idPeriodeArg);
 
         return [
             'rows' => $rows,
@@ -133,8 +136,10 @@ class LaporanPengurusController extends BaseController
                     ? (int) round(min(100, ($totalTerisi / $totalKuota) * 100))
                     : 0,
                 'total_dana_masuk' => $totalDanaMasuk,
-                'dana_lunas'       => $danaLunas,
-                'dana_tentatif'    => $danaTentatif,
+                // dana_lunas & dana_tentatif & dana_lainnya: dana terverifikasi dari pendaftar per status (dari DB)
+                'dana_lunas'       => $alokasi['dana_lunas'],
+                'dana_tentatif'    => $alokasi['dana_tentatif'],
+                'dana_lainnya'     => $alokasi['dana_lainnya'],
                 'sisa_tagihan'     => $sisaTagihan,
             ],
         ];
@@ -150,7 +155,7 @@ class LaporanPengurusController extends BaseController
             $periodeId = $aktif ? (int) $aktif['id_periode'] : 0;
         }
 
-        $judulPeriode = 'Seluruh Tahun Akademik';
+        $judulPeriode = 'Semua Gelombang';
         foreach ($periodes as $p) {
             if ((int) $p['id_periode'] === $periodeId) {
                 $judulPeriode = (string) $p['nama_periode'];
@@ -175,7 +180,7 @@ class LaporanPengurusController extends BaseController
     {
         $periodeId = (int) ($this->request->getGet('periode_id') ?: 0);
         $periodes = $this->periodeModel->findAll();
-        $judulPeriode = 'Seluruh Tahun Akademik';
+        $judulPeriode = 'Semua Gelombang';
         foreach ($periodes as $p) {
             if ((int) $p['id_periode'] === $periodeId) {
                 $judulPeriode = (string) $p['nama_periode'];

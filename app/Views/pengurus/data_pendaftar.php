@@ -83,7 +83,7 @@
                     <?php foreach ($pendaftarList as $row): ?>
                         <?php
                         $terbayar = (float) ($row['total_terbayar'] ?? 0);
-                        $tagihan = (float) ($row['total_tagihan'] ?? 8000000);
+                        $tagihan = (float) ($row['total_tagihan'] ?? 0);
                         $lunas = $terbayar >= $tagihan && $tagihan > 0;
                         ?>
                         <tr>

@@ -30,43 +30,51 @@ class PembayaranPengurusController extends BaseController
     {
         $this->pembayaranService->jalankanPembatalanOtomatis();
 
-        $tab         = (string) ($this->request->getGet('tab') ?: 'semua');
-        $q           = trim((string) $this->request->getGet('q'));
-        $statusTrx   = strtoupper(trim((string) $this->request->getGet('status_trx')));
-        $jenisBayar  = strtoupper(trim((string) $this->request->getGet('jenis_bayar')));
-        $asrama      = strtoupper(trim((string) $this->request->getGet('jenis_asrama')));
-        $periodeAktif = $this->periodeModel->getPeriodeAktif();
-        if (! $periodeAktif) {
-            $periodeAktif = $this->periodeModel->orderBy('gelombang_ke', 'DESC')->first();
+        $tab        = (string) ($this->request->getGet('tab') ?: 'semua');
+        $q          = trim((string) $this->request->getGet('q'));
+        $statusTrx  = strtoupper(trim((string) $this->request->getGet('status_trx')));
+        $jenisBayar = strtoupper(trim((string) $this->request->getGet('jenis_bayar')));
+        $asrama     = strtoupper(trim((string) $this->request->getGet('jenis_asrama')));
+
+        // Filter periode tunggal: kosong = semua periode
+        $periodeParam = $this->request->getGet('periode');
+        $idPeriode    = ($periodeParam !== null && $periodeParam !== '')
+            ? (int) $periodeParam
+            : null;   // null => semua gelombang
+
+        // Daftar periode untuk dropdown
+        $periodes = $this->periodeModel->orderBy('gelombang_ke', 'ASC')->findAll();
+
+        // Label cakupan ditampilkan di kartu
+        $labelCakupan = 'Semua gelombang';
+        foreach ($periodes as $p) {
+            if ($idPeriode !== null && (int) $p['id_periode'] === $idPeriode) {
+                $labelCakupan = esc((string) $p['nama_periode']);
+                break;
+            }
         }
-        $idPeriode   = $periodeAktif ? (int) $periodeAktif['id_periode'] : 0;
 
-        $danaMasukRow = $this->pembayaranModel
-            ->select('COALESCE(SUM(nominal), 0) AS total')
-            ->where('status_pembayaran', 'TERVERIFIKASI')
-            ->get()
-            ->getRowArray();
-        $danaMasuk = (float) ($danaMasukRow['total'] ?? 0);
+        // --- Semua metrik memakai $idPeriode yang sama (null => semua) ---
+        $danaMasuk   = $this->pembayaranService->hitungDanaMasuk($idPeriode);
+        $sisaTagihan = $this->pembayaranService->hitungSisaTagihan($idPeriode);
 
-        $jumlahLunas = (int) $this->pendaftaranModel
-            ->whereIn('status_pendaftaran', ['LUNAS', 'MUKIM_RESMI'])
-            ->countAllResults();
-
-        $jumlahTentatif = (int) $this->pendaftaranModel
-            ->where('status_pendaftaran', 'SLOT_TENTATIF')
-            ->countAllResults();
-
-        $jumlahTerdaftar = (int) $this->pendaftaranModel
-            ->where('status_pendaftaran', 'TERDAFTAR')
-            ->countAllResults();
-
+        $jumlahLunas      = $this->hitungPendaftarAsli(['LUNAS', 'MUKIM_RESMI'], $idPeriode);
+        $jumlahTentatif   = $this->hitungPendaftarAsli('SLOT_TENTATIF', $idPeriode);
+        $jumlahTerdaftar  = $this->hitungPendaftarAsli('TERDAFTAR', $idPeriode);
         $jumlahBelumLunas = $jumlahTentatif + $jumlahTerdaftar;
-        $sisaTagihan = $jumlahTentatif * 3000000.0;
 
-        $kuotaInfo = $idPeriode > 0 ? $this->kuotaService->getRingkasanKuotaPeriode($idPeriode) : [];
-        $sisaBaruPutra = $idPeriode > 0 ? $this->kuotaService->getSisaKuotaKategori($idPeriode, 'BARU', 'PUTRA') : 0;
-        $sisaBaruPutri = $idPeriode > 0 ? $this->kuotaService->getSisaKuotaKategori($idPeriode, 'BARU', 'PUTRI') : 0;
+        // Kuota info hanya relevan jika satu periode dipilih
+        $kuotaInfo    = ($idPeriode !== null && $idPeriode > 0)
+            ? $this->kuotaService->getRingkasanKuotaPeriode($idPeriode)
+            : [];
+        $sisaBaruPutra = ($idPeriode !== null && $idPeriode > 0)
+            ? $this->kuotaService->getSisaKuotaKategori($idPeriode, 'BARU', 'PUTRA')
+            : 0;
+        $sisaBaruPutri = ($idPeriode !== null && $idPeriode > 0)
+            ? $this->kuotaService->getSisaKuotaKategori($idPeriode, 'BARU', 'PUTRI')
+            : 0;
 
+        // Builder tabel transaksi – filter is_simulasi = 0 wajib
         $builder = $this->pembayaranModel
             ->select('
                 pembayaran.*,
@@ -80,7 +88,13 @@ class PembayaranPengurusController extends BaseController
             ->join('virtual_account', 'virtual_account.id_va = pembayaran.id_va', 'inner')
             ->join('pendaftaran', 'pendaftaran.id_pendaftaran = virtual_account.id_pendaftaran', 'inner')
             ->join('mahasantri', 'mahasantri.id_mahasantri = pendaftaran.id_mahasantri', 'inner')
-            ->join('periode_pendaftaran', 'periode_pendaftaran.id_periode = pendaftaran.id_periode', 'inner');
+            ->join('periode_pendaftaran', 'periode_pendaftaran.id_periode = pendaftaran.id_periode', 'inner')
+            ->where('pendaftaran.is_simulasi', 0);
+
+        // Filter periode pada tabel transaksi
+        if ($idPeriode !== null) {
+            $builder->where('pendaftaran.id_periode', $idPeriode);
+        }
 
         if ($tab === 'belum-lunas') {
             $builder->whereIn('pendaftaran.status_pendaftaran', ['TERDAFTAR', 'SLOT_TENTATIF']);
@@ -115,6 +129,9 @@ class PembayaranPengurusController extends BaseController
         return view('pengurus/pembayaran', [
             'title'            => 'Monitoring Pembayaran - Ma\'had Al-Jami\'ah UINSA',
             'tab'              => $tab,
+            'periodes'         => $periodes,
+            'idPeriode'        => $idPeriode,
+            'labelCakupan'     => $labelCakupan,
             'danaMasuk'        => $danaMasuk,
             'jumlahLunas'      => $jumlahLunas,
             'jumlahBelumLunas' => $jumlahBelumLunas,
@@ -133,5 +150,19 @@ class PembayaranPengurusController extends BaseController
                 'jenis_asrama' => $asrama,
             ],
         ]);
+    }
+
+    private function hitungPendaftarAsli(array|string $status, ?int $idPeriode): int
+    {
+        $builder = $this->pendaftaranModel->where('is_simulasi', 0);
+        if (is_array($status)) {
+            $builder->whereIn('status_pendaftaran', $status);
+        } else {
+            $builder->where('status_pendaftaran', $status);
+        }
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $builder->where('id_periode', $idPeriode);
+        }
+        return (int) $builder->countAllResults();
     }
 }

@@ -44,17 +44,22 @@ class AsramaPengurusController extends BaseController
         return $pengurus ? (int) $pengurus['id_pengurus'] : null;
     }
 
-    protected function getTerisiPerGedung(): array
+    protected function getTerisiPerGedung(?int $idPeriode = null): array
     {
-        $rows = $this->penempatanModel
+        $builder = $this->penempatanModel
             ->select('kamar.id_gedung, COUNT(penempatan_kamar.id_penempatan) AS terisi')
             ->join('kamar', 'kamar.id_kamar = penempatan_kamar.id_kamar', 'inner')
             ->join('pendaftaran', 'pendaftaran.id_pendaftaran = penempatan_kamar.id_pendaftaran', 'inner')
             ->where('penempatan_kamar.tgl_keluar', null)
             ->where('penempatan_kamar.status_penempatan', 'AKTIF')
             ->where('pendaftaran.status_pendaftaran', 'MUKIM_RESMI')
-            ->where('pendaftaran.is_simulasi', 0)
-            ->groupBy('kamar.id_gedung')
+            ->where('pendaftaran.is_simulasi', 0);
+
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $builder->where('pendaftaran.id_periode', $idPeriode);
+        }
+
+        $rows = $builder->groupBy('kamar.id_gedung')
             ->get()
             ->getResultArray();
 
@@ -65,16 +70,21 @@ class AsramaPengurusController extends BaseController
         return $map;
     }
 
-    protected function getTerisiPerKamar(): array
+    protected function getTerisiPerKamar(?int $idPeriode = null): array
     {
-        $rows = $this->penempatanModel
+        $builder = $this->penempatanModel
             ->select('penempatan_kamar.id_kamar, COUNT(penempatan_kamar.id_penempatan) AS terisi')
             ->join('pendaftaran', 'pendaftaran.id_pendaftaran = penempatan_kamar.id_pendaftaran', 'inner')
             ->where('penempatan_kamar.tgl_keluar', null)
             ->where('penempatan_kamar.status_penempatan', 'AKTIF')
             ->where('pendaftaran.status_pendaftaran', 'MUKIM_RESMI')
-            ->where('pendaftaran.is_simulasi', 0)
-            ->groupBy('penempatan_kamar.id_kamar')
+            ->where('pendaftaran.is_simulasi', 0);
+
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $builder->where('pendaftaran.id_periode', $idPeriode);
+        }
+
+        $rows = $builder->groupBy('penempatan_kamar.id_kamar')
             ->get()
             ->getResultArray();
 
@@ -103,25 +113,44 @@ class AsramaPengurusController extends BaseController
         $gedungs = $this->gedungModel->orderBy('id_gedung', 'ASC')->findAll();
         $terisiGedung = $this->getTerisiPerGedung();
 
+        $kamarPerGedung = $this->kamarModel->select('id_gedung, COALESCE(SUM(kapasitas), 0) AS total_kap')
+            ->groupBy('id_gedung')
+            ->findAll();
+        $kapKamarMap = [];
+        foreach ($kamarPerGedung as $kp) {
+            $kapKamarMap[(int) $kp['id_gedung']] = (int) $kp['total_kap'];
+        }
+
         $totalKapasitasPutra = 0;
+        $totalKapasitasGedungPutra = 0;
         $totalTerisiPutra = 0;
         $jumlahGedungPutra = 0;
+
         $totalKapasitasPutri = 0;
+        $totalKapasitasGedungPutri = 0;
         $totalTerisiPutri = 0;
         $jumlahGedungPutri = 0;
 
         foreach ($gedungs as &$g) {
             $idG = (int) $g['id_gedung'];
             $terisi = $terisiGedung[$idG] ?? 0;
+            $kapKamar = $kapKamarMap[$idG] ?? 0;
+            $kapGedung = (int) $g['kapasitas_total'];
+            $selisih = max(0, $kapGedung - $kapKamar);
+
             $g['terisi'] = $terisi;
-            $g['sisa'] = max(0, (int) $g['kapasitas_total'] - $terisi);
+            $g['kapasitas_kamar'] = $kapKamar;
+            $g['selisih_kapasitas'] = $selisih;
+            $g['sisa'] = max(0, $kapKamar - $terisi);
 
             if ($g['jenis_asrama'] === 'PUTRA') {
-                $totalKapasitasPutra += (int) $g['kapasitas_total'];
+                $totalKapasitasPutra += $kapKamar;
+                $totalKapasitasGedungPutra += $kapGedung;
                 $totalTerisiPutra += $terisi;
                 $jumlahGedungPutra++;
             } else {
-                $totalKapasitasPutri += (int) $g['kapasitas_total'];
+                $totalKapasitasPutri += $kapKamar;
+                $totalKapasitasGedungPutri += $kapGedung;
                 $totalTerisiPutri += $terisi;
                 $jumlahGedungPutri++;
             }
@@ -129,14 +158,16 @@ class AsramaPengurusController extends BaseController
         unset($g);
 
         return view('pengurus/gedung', [
-            'title'               => 'Manajemen Gedung Asrama - Ma\'had Al-Jami\'ah UINSA',
-            'gedungs'             => $gedungs,
-            'totalKapasitasPutra' => $totalKapasitasPutra,
-            'totalTerisiPutra'    => $totalTerisiPutra,
-            'jumlahGedungPutra'   => $jumlahGedungPutra,
-            'totalKapasitasPutri' => $totalKapasitasPutri,
-            'totalTerisiPutri'    => $totalTerisiPutri,
-            'jumlahGedungPutri'   => $jumlahGedungPutri,
+            'title'                     => 'Manajemen Gedung Asrama - Ma\'had Al-Jami\'ah UINSA',
+            'gedungs'                   => $gedungs,
+            'totalKapasitasPutra'       => $totalKapasitasPutra,
+            'totalKapasitasGedungPutra' => $totalKapasitasGedungPutra,
+            'totalTerisiPutra'          => $totalTerisiPutra,
+            'jumlahGedungPutra'         => $jumlahGedungPutra,
+            'totalKapasitasPutri'       => $totalKapasitasPutri,
+            'totalKapasitasGedungPutri' => $totalKapasitasGedungPutri,
+            'totalTerisiPutri'          => $totalTerisiPutri,
+            'jumlahGedungPutri'         => $jumlahGedungPutri,
         ]);
     }
 
@@ -1062,17 +1093,37 @@ class AsramaPengurusController extends BaseController
 
     public function okupansi()
     {
-        $periodes =$this->periodeModel->orderBy('gelombang_ke', 'ASC')->findAll();
+        $periodes = $this->periodeModel->orderBy('gelombang_ke', 'ASC')->findAll();
         $selectedPeriodeId = (int) ($this->request->getGet('periode_id') ?: 0);
         $asramaFilter = strtoupper((string) ($this->request->getGet('jenis_asrama') ?: 'SEMUA'));
 
-        $gedungs =$this->gedungModel->orderBy('id_gedung', 'ASC')->findAll();
-        $allKamars =$this->kamarModel->findAll();
-        $terisiKamar =$this->getTerisiPerKamar();
-        $terisiGedung =$this->getTerisiPerGedung();
+        $labelPeriode = 'Semua Periode';
+        if ($selectedPeriodeId > 0) {
+            foreach ($periodes as $p) {
+                if ((int) $p['id_periode'] === $selectedPeriodeId) {
+                    $labelPeriode = (string) $p['nama_periode'];
+                    break;
+                }
+            }
+        }
+
+        $gedungs = $this->gedungModel->orderBy('id_gedung', 'ASC')->findAll();
+        $allKamars = $this->kamarModel->findAll();
+        $terisiKamar = $this->getTerisiPerKamar($selectedPeriodeId > 0 ? $selectedPeriodeId : null);
+        $terisiGedung = $this->getTerisiPerGedung($selectedPeriodeId > 0 ? $selectedPeriodeId : null);
 
         $kamarPerGedung = [];
-        foreach ($allKamars as $k) {$idG = (int) $k['id_gedung'];$idK = (int) $k['id_kamar'];$kap = (int) $k['kapasitas'];$terisi = $terisiKamar[$idK] ?? 0;
+        $kapKamarMap = [];
+        foreach ($allKamars as $k) {
+            $idG = (int) $k['id_gedung'];
+            $idK = (int) $k['id_kamar'];
+            $kapKamar = (int) $k['kapasitas'];
+            $terisi = $terisiKamar[$idK] ?? 0;
+
+            if (! isset($kapKamarMap[$idG])) {
+                $kapKamarMap[$idG] = 0;
+            }
+            $kapKamarMap[$idG] += $kapKamar;
 
             if (! isset($kamarPerGedung[$idG])) {
                 $kamarPerGedung[$idG] = ['penuh' => 0, 'kosong' => 0];
@@ -1080,12 +1131,13 @@ class AsramaPengurusController extends BaseController
 
             if ($terisi <= 0) {
                 $kamarPerGedung[$idG]['kosong']++;
-            } elseif ($terisi >=$kap) {
+            } elseif ($terisi >= $kapKamar) {
                 $kamarPerGedung[$idG]['penuh']++;
             }
         }
 
-        $rincianGedung = [];$totalKapasitas = 0;
+        $rincianGedung = [];
+        $totalKapasitas = 0;
         $totalTerisi = 0;
         $kapPutra = 0;
         $terisiPutra = 0;
@@ -1093,50 +1145,56 @@ class AsramaPengurusController extends BaseController
         $terisiPutri = 0;
         $gedungSisaTerbesar = null;
 
-        foreach ($gedungs as $g) {$idG = (int) $g['id_gedung'];$kap = (int) $g['kapasitas_total'];$terisi = $terisiGedung[$idG] ?? 0;
-            $sisa = max(0, $kap -$terisi);
-            $persen =$kap > 0 ? round(($terisi / $kap) * 100, 1) : 0.0;
+        foreach ($gedungs as $g) {
+            $idG = (int) $g['id_gedung'];
+            $kap = (int) ($kapKamarMap[$idG] ?? 0);
+            $batasGedung = (int) $g['kapasitas_total'];
+            $terisi = $terisiGedung[$idG] ?? 0;
+            $sisa = max(0, $kap - $terisi);
+            $persen = $kap > 0 ? round(($terisi / $kap) * 100, 1) : 0.0;
 
             if ($g['jenis_asrama'] === 'PUTRA') {
-                $kapPutra +=$kap;
-                $terisiPutra +=$terisi;
+                $kapPutra += $kap;
+                $terisiPutra += $terisi;
             } else {
-                $kapPutri +=$kap;
-                $terisiPutri +=$terisi;
+                $kapPutri += $kap;
+                $terisiPutri += $terisi;
             }
 
-            if (in_array($asramaFilter, ['PUTRA', 'PUTRI'], true) && $g['jenis_asrama'] !==$asramaFilter) {
+            if (in_array($asramaFilter, ['PUTRA', 'PUTRI'], true) && $g['jenis_asrama'] !== $asramaFilter) {
                 continue;
             }
 
-            $totalKapasitas +=$kap;
-            $totalTerisi +=$terisi;
+            $totalKapasitas += $kap;
+            $totalTerisi += $terisi;
 
             $item = [
                 'id_gedung'    => $idG,
                 'nama_gedung'  => $g['nama_gedung'],
                 'jenis_asrama' => $g['jenis_asrama'],
                 'kapasitas'    => $kap,
+                'batas_gedung' => $batasGedung,
                 'terisi'       => $terisi,
                 'sisa'         => $sisa,
                 'persen'       => $persen,
                 'kamar_penuh'  => $kamarPerGedung[$idG]['penuh'] ?? 0,
                 'kamar_kosong' => $kamarPerGedung[$idG]['kosong'] ?? 0,
             ];
-            $rincianGedung[] =$item;
+            $rincianGedung[] = $item;
 
-            if ($gedungSisaTerbesar === null || $sisa >$gedungSisaTerbesar['sisa']) {
-                $gedungSisaTerbesar =$item;
+            if ($gedungSisaTerbesar === null || $sisa > $gedungSisaTerbesar['sisa']) {
+                $gedungSisaTerbesar = $item;
             }
         }
 
-        $totalSisa = max(0, $totalKapasitas -$totalTerisi);
-        $tingkatOkupansi =$totalKapasitas > 0 ? round(($totalTerisi / $totalKapasitas) * 100, 1) : 0.0;
+        $totalSisa = max(0, $totalKapasitas - $totalTerisi);
+        $tingkatOkupansi = $totalKapasitas > 0 ? round(($totalTerisi / $totalKapasitas) * 100, 1) : 0.0;
 
         return view('pengurus/rekap_okupansi', [
             'title'               => 'Rekap Okupansi Asrama - Ma\'had Al-Jami\'ah UINSA',
             'periodes'            => $periodes,
             'selectedPeriodeId'   => $selectedPeriodeId,
+            'labelPeriode'        => $labelPeriode,
             'asramaFilter'        => $asramaFilter,
             'rincianGedung'       => $rincianGedung,
             'totalKapasitas'      => $totalKapasitas,
@@ -1146,10 +1204,10 @@ class AsramaPengurusController extends BaseController
             'kapPutra'            => $kapPutra,
             'terisiPutra'         => $terisiPutra,
             'persenPutra'         => $kapPutra > 0 ? round(($terisiPutra / $kapPutra) * 100, 1) : 0.0,
-            'kapPutri'            =>$kapPutri,
+            'kapPutri'            => $kapPutri,
             'terisiPutri'         => $terisiPutri,
             'persenPutri'         => $kapPutri > 0 ? round(($terisiPutri / $kapPutri) * 100, 1) : 0.0,
-            'gedungSisaTerbesar'  =>$gedungSisaTerbesar,
+            'gedungSisaTerbesar'  => $gedungSisaTerbesar,
         ]);
     }
 }

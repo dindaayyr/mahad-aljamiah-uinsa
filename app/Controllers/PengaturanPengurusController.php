@@ -301,7 +301,7 @@ class PengaturanPengurusController extends BaseController
         $tglTenggatPelunasan = trim((string) $this->request->getPost('tgl_tenggat_pelunasan'));
 
         if ($tahunAjaran === '' || $namaPeriode === '' || $tglBuka === '' || $tglTutup === '' || $tglTenggatPelunasan === '') {
-            return redirect()->to('/pengurus/pengaturan')->with('error', 'Data periode tidak lengkap.');
+            return redirect()->back()->withInput()->with('error', 'Data periode tidak lengkap.');
         }
 
         // Tentukan gelombang ke berapa
@@ -314,8 +314,44 @@ class PengaturanPengurusController extends BaseController
 
         // Validasi: periode baru tidak boleh lebih awal dari periode terakhir
         if ($periodeAda && $tglBuka <= (string) $periodeAda['tgl_tutup']) {
-            return redirect()->to('/pengurus/pengaturan')
+            return redirect()->back()->withInput()
                 ->with('error', 'Tanggal buka periode baru harus setelah tanggal tutup periode sebelumnya (' . $periodeAda['tgl_tutup'] . ').');
+        }
+
+        $periodeTerakhir = $periodeAda ?: $this->periodeModel->orderBy('id_periode', 'DESC')->first();
+
+        $rawBiayaTotal = $this->request->getPost('biaya_total');
+        $rawBiayaDp    = $this->request->getPost('biaya_dp_minimal');
+        $rawMaksLama   = $this->request->getPost('kuota_maks_lama');
+
+        $biayaTotal = ($rawBiayaTotal !== null && $rawBiayaTotal !== '')
+            ? (float) $rawBiayaTotal
+            : ($periodeTerakhir ? (float) $periodeTerakhir['biaya_total'] : null);
+
+        $biayaDp = ($rawBiayaDp !== null && $rawBiayaDp !== '')
+            ? (float) $rawBiayaDp
+            : ($periodeTerakhir ? (float) $periodeTerakhir['biaya_dp_minimal'] : null);
+
+        $kuotaMaksLama = ($rawMaksLama !== null && $rawMaksLama !== '')
+            ? (int) $rawMaksLama
+            : ($periodeTerakhir ? (int) $periodeTerakhir['kuota_maks_lama'] : null);
+
+        // Jika belum ada periode acuan di DB dan user tidak mengisi, tolak insert
+        if ($biayaTotal === null || $biayaDp === null || $kuotaMaksLama === null) {
+            return redirect()->back()->withInput()->with('error', 'Belum ada periode acuan di sistem. Biaya total, DP minimal, dan kuota maksimal mahasantri lama harus diisi.');
+        }
+
+        // Validasi batasan nilai: >= 0, dp <= total, maks lama <= 40 (SDD 9.2)
+        if ($biayaTotal < 0 || $biayaDp < 0 || $kuotaMaksLama < 0) {
+            return redirect()->back()->withInput()->with('error', 'Nilai biaya total, DP minimal, dan kuota maksimal tidak boleh negatif.');
+        }
+
+        if ($biayaDp > $biayaTotal) {
+            return redirect()->back()->withInput()->with('error', 'Biaya DP minimal tidak boleh melebihi biaya total.');
+        }
+
+        if ($kuotaMaksLama > 40) {
+            return redirect()->back()->withInput()->with('error', 'Batas maksimal kuota Mahasantri Lama tidak boleh melebihi 40 orang (SDD 9.2).');
         }
 
         $db = \Config\Database::connect();
@@ -331,9 +367,9 @@ class PengaturanPengurusController extends BaseController
             'tgl_tutup_pembayaran'  => $tglTutup,
             'tgl_tenggat_pelunasan' => $tglTenggatPelunasan,
             'status_periode'        => 'BELUM_DIBUKA',
-            'biaya_total'           => $periodeAda ? $periodeAda['biaya_total'] : 8000000,
-            'biaya_dp_minimal'      => $periodeAda ? $periodeAda['biaya_dp_minimal'] : 5000000,
-            'kuota_maks_lama'       => $periodeAda ? $periodeAda['kuota_maks_lama'] : 40,
+            'biaya_total'           => $biayaTotal,
+            'biaya_dp_minimal'      => $biayaDp,
+            'kuota_maks_lama'       => $kuotaMaksLama,
         ]);
 
         if ($idPeriodeBaru) {

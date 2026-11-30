@@ -86,7 +86,13 @@ class Dashboard extends BaseController
         $waveStats = [];
         $statusAktif = ['TERDAFTAR', 'SLOT_TENTATIF', 'LUNAS', 'MUKIM_RESMI'];
 
-        foreach ($this->periodeModel->where('tahun_ajaran', '2026/2027')->orderBy('gelombang_ke', 'ASC')->findAll() as $wave) {
+        $tahunAjaranAktif = (string) ($periode['tahun_ajaran'] ?? '');
+        $waveBuilder = $this->periodeModel->orderBy('gelombang_ke', 'ASC');
+        if ($tahunAjaranAktif !== '') {
+            $waveBuilder->where('tahun_ajaran', $tahunAjaranAktif);
+        }
+
+        foreach ($waveBuilder->findAll() as $wave) {
             $waveId = (int) $wave['id_periode'];
             $groupedStatuses = $db->table('pendaftaran')
                 ->select('status_pendaftaran, COUNT(id_pendaftaran) AS jumlah')
@@ -161,6 +167,20 @@ class Dashboard extends BaseController
                 $kamarTersedia++;
             }
         }
+
+        $kamarPerAsramaRows = $db->table('kamar k')
+            ->select('g.jenis_asrama, COALESCE(SUM(k.kapasitas), 0) AS total_kap')
+            ->join('gedung g', 'g.id_gedung = k.id_gedung', 'inner')
+            ->groupBy('g.jenis_asrama')
+            ->get()
+            ->getResultArray();
+        $kapasitasKamarPerAsrama = ['PUTRA' => 0, 'PUTRI' => 0];
+        foreach ($kamarPerAsramaRows as $row) {
+            $jk = strtoupper((string) $row['jenis_asrama']);
+            if (isset($kapasitasKamarPerAsrama[$jk])) {
+                $kapasitasKamarPerAsrama[$jk] = (int) $row['total_kap'];
+            }
+        }
         $totalMukimResmi = (int) $db->table('pendaftaran')
             ->where('status_pendaftaran', 'MUKIM_RESMI')
             ->where('is_simulasi', 0)
@@ -229,11 +249,12 @@ class Dashboard extends BaseController
             'waveStats'       => $waveStats,
             'totalMukimResmi' => $totalMukimResmi,
             'jumlahGedung'    => (int) ($dataAsrama['jumlah_gedung'] ?? 0),
-            'kapasitasGedung' => (int) ($dataAsrama['kapasitas_gedung'] ?? 0),
+            'kapasitasGedungTotal' => (int) ($dataAsrama['kapasitas_gedung'] ?? 0),
             'jumlahKamar'     => count($ruangan),
             'kamarTersedia'   => $kamarTersedia,
             'kamarPenuh'      => $kamarPenuh,
             'kapasitasKamar'  => $kapasitasKamar,
+            'kapasitasKamarPerAsrama' => $kapasitasKamarPerAsrama,
             'trenPendaftaran' => $trenPendaftaran,
             'maxTrenPendaftaran' => $maxTrenPendaftaran,
             'statusPembayaran' => $jumlahStatusPembayaran,

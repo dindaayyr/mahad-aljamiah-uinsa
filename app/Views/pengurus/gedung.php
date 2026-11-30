@@ -17,6 +17,13 @@
         </div>
         <h3>Total Kapasitas Putra</h3>
         <div class="metric-big"><?= (int) $totalTerisiPutra ?> / <?= (int) $totalKapasitasPutra ?> <small>penghuni</small></div>
+        <div class="muted-sm mt-4">
+            Kapasitas kamar terdaftar: <strong><?= (int) $totalKapasitasPutra ?></strong> • Kapasitas gedung (batas): <strong><?= (int) ($totalKapasitasGedungPutra ?? $totalKapasitasPutra) ?></strong>
+        </div>
+        <?php $selisihPutra = max(0, (int) ($totalKapasitasGedungPutra ?? 0) - (int) $totalKapasitasPutra); ?>
+        <?php if ($selisihPutra > 0): ?>
+            <small class="text-warn d-block mt-4"><?= $selisihPutra ?> tempat tidur belum didaftarkan sebagai kamar</small>
+        <?php endif; ?>
         <div class="progress-bar mt-8">
             <?php $pctPa = $totalKapasitasPutra > 0 ? min(100, round(($totalTerisiPutra / $totalKapasitasPutra) * 100)) : 0; ?>
             <div class="progress-fill bg-green" style="width: <?= $pctPa ?>%;"></div>
@@ -30,6 +37,13 @@
         </div>
         <h3>Total Kapasitas Putri</h3>
         <div class="metric-big"><?= (int) $totalTerisiPutri ?> / <?= (int) $totalKapasitasPutri ?> <small>penghuni</small></div>
+        <div class="muted-sm mt-4">
+            Kapasitas kamar terdaftar: <strong><?= (int) $totalKapasitasPutri ?></strong> • Kapasitas gedung (batas): <strong><?= (int) ($totalKapasitasGedungPutri ?? $totalKapasitasPutri) ?></strong>
+        </div>
+        <?php $selisihPutri = max(0, (int) ($totalKapasitasGedungPutri ?? 0) - (int) $totalKapasitasPutri); ?>
+        <?php if ($selisihPutri > 0): ?>
+            <small class="text-warn d-block mt-4"><?= $selisihPutri ?> tempat tidur belum didaftarkan sebagai kamar</small>
+        <?php endif; ?>
         <div class="progress-bar mt-8">
             <?php $pctPi = $totalKapasitasPutri > 0 ? min(100, round(($totalTerisiPutri / $totalKapasitasPutri) * 100)) : 0; ?>
             <div class="progress-fill bg-green" style="width: <?= $pctPi ?>%;"></div>
@@ -62,7 +76,13 @@
                         <td><small class="muted"><?= esc((string) ($g['keterangan'] ?? '-')) ?></small></td>
                         <td><span class="badge-gray"><?= esc((string) $g['jenis_asrama']) ?></span></td>
                         <td><?= (int) $g['jumlah_lantai'] ?> Lantai</td>
-                        <td><strong><?= (int) $g['terisi'] ?></strong> / <?= (int) $g['kapasitas_total'] ?></td>
+                        <td>
+                            <strong><?= (int) $g['terisi'] ?></strong> / <?= (int) ($g['kapasitas_kamar'] ?? $g['kapasitas_total']) ?>
+                            <div class="muted-sm">Batas gedung: <?= (int) $g['kapasitas_total'] ?></div>
+                            <?php if ((int) ($g['selisih_kapasitas'] ?? 0) > 0): ?>
+                                <small class="text-warn d-block"><?= (int) $g['selisih_kapasitas'] ?> tempat tidur belum didaftarkan sebagai kamar</small>
+                            <?php endif; ?>
+                        </td>
                         <td><?= (int) $g['sisa'] ?></td>
                         <td>
                             <span class="badge-status <?= ($g['status_gedung'] ?? 'AKTIF') === 'AKTIF' ? 'st-success' : 'st-danger' ?>">

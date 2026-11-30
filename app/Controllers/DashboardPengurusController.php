@@ -64,8 +64,8 @@ class DashboardPengurusController extends BaseController
             ->where('status_pendaftaran', 'SLOT_TENTATIF')
             ->countAllResults();
 
-        // Sisa tagihan cicilan (Rp 3.000.000 per pendaftar SLOT_TENTATIF)
-        $sisaTagihan = $jumlahTentatif * 3000000.0;
+        $pembayaranService = new \App\Libraries\PembayaranService();
+        $sisaTagihan = $pembayaranService->hitungSisaTagihan($idPeriode);
 
         $kuotaInfo = $this->kuotaService->getRingkasanKuotaPeriode($idPeriode);
 

@@ -65,10 +65,10 @@ class AlignWavesAndPlacementHistory extends Migration
             ->update([
                 'nama_periode'          => 'Gelombang I',
                 'tgl_buka'              => '2026-08-16',
-                'tgl_tutup'             => '2026-09-10',
+                'tgl_tutup'             => '2026-09-15',
                 'tgl_buka_pembayaran'   => '2026-08-16',
-                'tgl_tutup_pembayaran'  => '2026-09-10',
-                'tgl_tenggat_pelunasan' => '2026-09-08',
+                'tgl_tutup_pembayaran'  => '2026-09-15',
+                'tgl_tenggat_pelunasan' => '2026-09-12',
                 'status_periode'        => 'DITUTUP',
             ]);
 
@@ -77,11 +77,11 @@ class AlignWavesAndPlacementHistory extends Migration
             ->where('gelombang_ke', 2)
             ->update([
                 'nama_periode'          => 'Gelombang II',
-                'tgl_buka'              => '2026-11-26',
-                'tgl_tutup'             => '2026-12-31',
-                'tgl_buka_pembayaran'   => '2026-11-26',
-                'tgl_tutup_pembayaran'  => '2026-12-31',
-                'tgl_tenggat_pelunasan' => '2026-12-28',
+                'tgl_buka'              => '2026-11-30',
+                'tgl_tutup'             => '2026-12-08',
+                'tgl_buka_pembayaran'   => '2026-11-30',
+                'tgl_tutup_pembayaran'  => '2026-12-08',
+                'tgl_tenggat_pelunasan' => '2026-12-05',
                 'status_periode'        => 'DIBUKA',
             ]);
     }

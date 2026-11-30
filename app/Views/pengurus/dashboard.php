@@ -73,14 +73,20 @@ $exportQuery = http_build_query(array_filter([
     </div>
 
     <div class="card-box">
-        <div style="font-size:12px;color:var(--mahad-muted);font-weight:700;">KAPASITAS GEDUNG ASRAMA</div>
-        <div style="font-size:24px;font-weight:800;margin:6px 0;">
-            <?= (int) ($capGedung['PUTRA'] + $capGedung['PUTRI']) ?>
+        <div class="card-metric-title">KAPASITAS ASRAMA</div>
+        <div class="dashboard-cap-val">
+            <?= (int) ($kapasitasKamar ?? 0) ?> <span class="dashboard-cap-sub">/ <?= (int) ($capGedung['PUTRA'] + $capGedung['PUTRI']) ?></span>
         </div>
         <div class="form-hint">
-            Gedung Putra: <strong><?= (int) $capGedung['PUTRA'] ?></strong> •
-            Gedung Putri: <strong><?= (int) $capGedung['PUTRI'] ?></strong>
+            Putra: <strong><?= (int) ($kapasitasKamarPerAsrama['PUTRA'] ?? 0) ?></strong> kamar (batas <?= (int) ($capGedung['PUTRA'] ?? 0) ?>) •
+            Putri: <strong><?= (int) ($kapasitasKamarPerAsrama['PUTRI'] ?? 0) ?></strong> kamar (batas <?= (int) ($capGedung['PUTRI'] ?? 0) ?>)
         </div>
+        <?php $selisihDashboard = max(0, (int) ($capGedung['PUTRA'] + $capGedung['PUTRI']) - (int) ($kapasitasKamar ?? 0)); ?>
+        <?php if ($selisihDashboard > 0): ?>
+            <div class="form-hint text-warn mt-4">
+                <?= $selisihDashboard ?> tempat tidur belum didaftarkan sebagai kamar
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -91,9 +97,9 @@ $exportQuery = http_build_query(array_filter([
         <a href="<?= site_url('pengurus/mukim') ?>" class="form-hint">Lihat data mukim</a>
     </div>
     <div class="card-box">
-        <div class="form-hint">GEDUNG / KAPASITAS GEDUNG</div>
-        <div style="font-size:24px;font-weight:700;margin:6px 0;"><?= (int) ($jumlahGedung ?? 0) ?> / <?= (int) ($kapasitasGedung ?? 0) ?></div>
-        <a href="<?= site_url('pengurus/gedung') ?>" class="form-hint">Kelola gedung</a>
+        <div class="form-hint">JUMLAH GEDUNG &amp; KAMAR</div>
+        <div style="font-size:24px;font-weight:700;margin:6px 0;"><?= (int) ($jumlahGedung ?? 0) ?> <span class="muted-sm">Gedung</span> • <?= (int) ($jumlahKamar ?? 0) ?> <span class="muted-sm">Kamar</span></div>
+        <a href="<?= site_url('pengurus/gedung') ?>" class="form-hint">Kelola gedung &amp; kamar</a>
     </div>
     <div class="card-box">
         <div class="form-hint">KAMAR TERSEDIA / PENUH</div>
@@ -133,7 +139,7 @@ $exportQuery = http_build_query(array_filter([
                 <div class="progress-fill" style="width:<?= (int) $wave['persentase'] ?>%;"></div>
             </div>
             <?php if ((int) $wave['simulasi'] > 0): ?>
-                <p class="form-hint" style="margin:8px 0 0;">Data demo tidak termasuk kuota, transaksi, atau jumlah pendaftar aktual.</p>
+                <p class="form-hint" style="margin:8px 0 0;">Pendaftar simulasi (<?php echo (int) $wave['simulasi']; ?>) tidak tampil di daftar dan laporan, tetapi ikut dihitung dalam kuota.</p>
             <?php endif; ?>
         </section>
     <?php endforeach; ?>
@@ -177,7 +183,7 @@ $exportQuery = http_build_query(array_filter([
 <div class="card-box" style="margin-bottom:20px;">
     <h2 style="margin:0 0 4px;font-size:17px;">Rincian Kuota per Jalur & Jenis Kelamin</h2>
     <p style="margin:0 0 12px;font-size:12px;color:var(--mahad-muted);">
-        Kuota dihitung <strong>gabungan Gelombang I &amp; II</strong>. Angka terisi mencakup seluruh pendaftar aktif dari kedua gelombang.
+        Kuota dihitung <strong>gabungan Gelombang I &amp; II</strong>. Angka terisi mencakup seluruh pendaftar aktif (termasuk simulasi: TERDAFTAR, SLOT_TENTATIF, LUNAS, MUKIM_RESMI).
     </p>
     <div style="overflow-x:auto;">
         <table class="table-mahad">
@@ -314,7 +320,7 @@ $exportQuery = http_build_query(array_filter([
                                 <span style="font-size:11.5px;color:var(--mahad-muted);">Sem <?= (int) ($p['semester'] ?? 1) ?></span>
                             </td>
                             <td><code><?= esc($p['nomor_va'] ?: '-') ?></code></td>
-                            <td>Rp <?= number_format((float) ($p['total_tagihan'] ?? 8000000), 0, ',', '.') ?></td>
+                            <td>Rp <?= number_format((float) ($p['total_tagihan'] ?? 0), 0, ',', '.') ?></td>
                             <td><span class="badge <?= esc($badge) ?>"><?= esc($stLabel) ?></span></td>
                             <td>
                                 <?php if ($st === 'LUNAS'): ?>

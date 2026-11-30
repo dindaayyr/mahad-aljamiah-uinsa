@@ -143,4 +143,131 @@ class PembayaranService
 
         return ['ok' => true, 'message' => 'Skema pembayaran berhasil disimpan.'];
     }
+
+    /**
+     * Menghitung total dana masuk terverifikasi untuk pendaftar asli (is_simulasi = 0).
+     */
+    public function hitungDanaMasuk(?int $idPeriode = null): float
+    {
+        $builder = $this->pembayaranModel
+            ->select('COALESCE(SUM(pembayaran.nominal), 0) AS total')
+            ->join('virtual_account', 'virtual_account.id_va = pembayaran.id_va', 'inner')
+            ->join('pendaftaran', 'pendaftaran.id_pendaftaran = virtual_account.id_pendaftaran', 'inner')
+            ->where('pendaftaran.is_simulasi', 0)
+            ->where('pembayaran.status_pembayaran', 'TERVERIFIKASI');
+
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $builder->where('pendaftaran.id_periode', $idPeriode);
+        }
+
+        $row = $builder->get()->getRowArray();
+        return (float) ($row['total'] ?? 0.0);
+    }
+
+    /**
+     * Menghitung sisa tagihan nyata untuk pendaftar asli (is_simulasi = 0)
+     * (total_tagihan - total terverifikasi).
+     * Status yang dihitung: TERDAFTAR, SLOT_TENTATIF (konfigurabel).
+     */
+    public function hitungSisaTagihan(?int $idPeriode = null, array $statusPendaftaran = ['TERDAFTAR', 'SLOT_TENTATIF']): float
+    {
+        $params = [];
+        $sql = "
+            SELECT COALESCE(SUM(GREATEST(0, p.total_tagihan - COALESCE(pay.terbayar, 0))), 0) AS total_sisa
+            FROM " . $this->db->prefixTable('pendaftaran') . " p
+            LEFT JOIN (
+                SELECT va.id_pendaftaran, SUM(pb.nominal) AS terbayar
+                FROM " . $this->db->prefixTable('virtual_account') . " va
+                JOIN " . $this->db->prefixTable('pembayaran') . " pb ON pb.id_va = va.id_va
+                WHERE pb.status_pembayaran = 'TERVERIFIKASI'
+                GROUP BY va.id_pendaftaran
+            ) pay ON pay.id_pendaftaran = p.id_pendaftaran
+            WHERE p.is_simulasi = 0
+        ";
+
+        if (! empty($statusPendaftaran)) {
+            // Gunakan placeholder ? alih-alih string concatenation
+            $placeholders = implode(',', array_fill(0, count($statusPendaftaran), '?'));
+            $sql .= " AND p.status_pendaftaran IN ({$placeholders})";
+            foreach ($statusPendaftaran as $s) {
+                $params[] = $s;
+            }
+        }
+
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $sql .= " AND p.id_periode = ?";
+            $params[] = $idPeriode;
+        }
+
+        $row = $this->db->query($sql, $params)->getRowArray();
+        return (float) ($row['total_sisa'] ?? 0.0);
+    }
+
+    /**
+     * Dana masuk terverifikasi per kategori & jenis asrama untuk pendaftar asli (is_simulasi = 0).
+     * Menghitung seluruh pembayaran TERVERIFIKASI tanpa filter status pendaftaran (uang aktual masuk).
+     */
+    public function hitungDanaMasukPerKategori(?int $idPeriode, string $kategori, string $asrama): float
+    {
+        $builder = $this->pembayaranModel
+            ->select('COALESCE(SUM(pembayaran.nominal), 0) AS total')
+            ->join('virtual_account', 'virtual_account.id_va = pembayaran.id_va', 'inner')
+            ->join('pendaftaran', 'pendaftaran.id_pendaftaran = virtual_account.id_pendaftaran', 'inner')
+            ->where('pendaftaran.is_simulasi', 0)
+            ->where('pendaftaran.kategori_pendaftar', strtoupper($kategori))
+            ->where('pendaftaran.jenis_asrama', strtoupper($asrama))
+            ->where('pembayaran.status_pembayaran', 'TERVERIFIKASI');
+
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $builder->where('pendaftaran.id_periode', $idPeriode);
+        }
+
+        $row = $builder->get()->getRowArray();
+        return (float) ($row['total'] ?? 0.0);
+    }
+
+    /**
+     * Menghitung alokasi dana pembayaran terverifikasi berdasarkan status pendaftar asli (is_simulasi = 0).
+     * Total = dana_lunas + dana_tentatif + dana_lainnya = hitungDanaMasuk().
+     */
+    public function hitungAlokasiDana(?int $idPeriode = null): array
+    {
+        $totalDana = $this->hitungDanaMasuk($idPeriode);
+
+        $builderLunas = $this->pembayaranModel
+            ->select('COALESCE(SUM(pembayaran.nominal), 0) AS total')
+            ->join('virtual_account', 'virtual_account.id_va = pembayaran.id_va', 'inner')
+            ->join('pendaftaran', 'pendaftaran.id_pendaftaran = virtual_account.id_pendaftaran', 'inner')
+            ->where('pendaftaran.is_simulasi', 0)
+            ->whereIn('pendaftaran.status_pendaftaran', ['LUNAS', 'MUKIM_RESMI'])
+            ->where('pembayaran.status_pembayaran', 'TERVERIFIKASI');
+
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $builderLunas->where('pendaftaran.id_periode', $idPeriode);
+        }
+        $rowLunas = $builderLunas->get()->getRowArray();
+        $danaLunas = (float) ($rowLunas['total'] ?? 0.0);
+
+        $builderTentatif = $this->pembayaranModel
+            ->select('COALESCE(SUM(pembayaran.nominal), 0) AS total')
+            ->join('virtual_account', 'virtual_account.id_va = pembayaran.id_va', 'inner')
+            ->join('pendaftaran', 'pendaftaran.id_pendaftaran = virtual_account.id_pendaftaran', 'inner')
+            ->where('pendaftaran.is_simulasi', 0)
+            ->where('pendaftaran.status_pendaftaran', 'SLOT_TENTATIF')
+            ->where('pembayaran.status_pembayaran', 'TERVERIFIKASI');
+
+        if ($idPeriode !== null && $idPeriode > 0) {
+            $builderTentatif->where('pendaftaran.id_periode', $idPeriode);
+        }
+        $rowTentatif = $builderTentatif->get()->getRowArray();
+        $danaTentatif = (float) ($rowTentatif['total'] ?? 0.0);
+
+        $danaLainnya = max(0.0, $totalDana - $danaLunas - $danaTentatif);
+
+        return [
+            'dana_lunas'    => $danaLunas,
+            'dana_tentatif' => $danaTentatif,
+            'dana_lainnya'  => $danaLainnya,
+        ];
+    }
 }

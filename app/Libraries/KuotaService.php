@@ -18,11 +18,7 @@ class KuotaService
         'MUKIM_RESMI',
     ];
 
-    private const STATUS_PENDAFTARAN_MENGHITUNG_KUOTA = [
-        'TERDAFTAR',
-        'Terdaftar',
-        'MUKIM_RESMI',
-    ];
+    private const STATUS_PENDAFTARAN_MENGHITUNG_KUOTA = self::STATUS_PENDAFTARAN_MENGISI_KUOTA;
 
     protected BaseConnection $db;
     protected PeriodePendaftaranModel $periodeModel;
@@ -289,7 +285,8 @@ class KuotaService
 
     /**
      * Menghitung kuota terpakai gabungan untuk gelombang tertentu dan semua gelombang sebelumnya
-     * dalam tahun ajaran yang sama (berdasarkan gelombang_ke yang lebih kecil atau sama).
+     * dalam tahun ajaran yang sama. Untuk gelombang >= 2, mendelegasikan ke hitungTerpakaiGabungan()
+     * sebagai sumber kebenaran tunggal kuota gabungan.
      */
     public function hitungTerpakaiSdGelombang(int $idPeriode, string $kategori, string $jenisAsrama): int
     {
@@ -301,30 +298,13 @@ class KuotaService
         $tahunAjaran = (string) $periode['tahun_ajaran'];
         $gelombangKe = (int) $periode['gelombang_ke'];
 
-        // Kuota Gelombang II mencakup pendaftar kedua gelombang dalam tahun ajaran yang sama.
-        $periodeIds = $this->db->table('periode_pendaftaran')
-            ->select('id_periode')
-            ->where('tahun_ajaran', $tahunAjaran)
-            ->where('gelombang_ke >=', 1)
-            ->where('gelombang_ke <=', min(2, $gelombangKe))
-            ->get()
-            ->getResultArray();
-
-        $ids = array_column($periodeIds, 'id_periode');
-        if (empty($ids)) {
-            return 0;
+        // Gelombang 1 hanya menghitung gelombang 1 itu sendiri
+        if ($gelombangKe <= 1) {
+            return $this->hitungTerpakai($idPeriode, $kategori, $jenisAsrama);
         }
 
-        $row = $this->db->table('pendaftaran p')
-            ->select('COUNT(DISTINCT p.id_pendaftaran) AS terpakai', false)
-            ->whereIn('p.id_periode', $ids)
-            ->where('p.kategori_pendaftar', strtoupper($kategori))
-            ->where('p.jenis_asrama', strtoupper($jenisAsrama))
-            ->whereIn('p.status_pendaftaran', self::STATUS_PENDAFTARAN_MENGHITUNG_KUOTA)
-            ->get()
-            ->getRowArray();
-
-        return (int) ($row['terpakai'] ?? 0);
+        // Gelombang 2 dst: gunakan hitungTerpakaiGabungan sebagai sumber kebenaran tunggal
+        return $this->hitungTerpakaiGabungan($tahunAjaran, $kategori, $jenisAsrama);
     }
 
     /**
