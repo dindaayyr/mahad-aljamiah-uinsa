@@ -32,18 +32,18 @@ class Pendaftaran extends BaseController
 
     public function __construct()
     {
-        $this->kuotaService      = new KuotaService();
+        $this->kuotaService = new KuotaService();
         $this->pembayaranService = new PembayaranService();
-        $this->audit             = new AuditService();
-        $this->emailNotifikasi   = new EmailNotifikasiService();
-        $this->periodeModel      = new PeriodePendaftaranModel();
-        $this->drafModel         = new DrafFormulirModel();
-        $this->penggunaModel     = new PenggunaModel();
-        $this->mahasantriModel   = new MahasantriModel();
-        $this->pendaftaranModel  = new PendaftaranModel();
-        $this->ortuModel         = new DataOrangTuaModel();
-        $this->kemampuanModel  = new KemampuanMahasantriModel();
-        $this->berkasModel       = new BerkasPendaftaranModel();
+        $this->audit = new AuditService();
+        $this->emailNotifikasi = new EmailNotifikasiService();
+        $this->periodeModel = new PeriodePendaftaranModel();
+        $this->drafModel = new DrafFormulirModel();
+        $this->penggunaModel = new PenggunaModel();
+        $this->mahasantriModel = new MahasantriModel();
+        $this->pendaftaranModel = new PendaftaranModel();
+        $this->ortuModel = new DataOrangTuaModel();
+        $this->kemampuanModel = new KemampuanMahasantriModel();
+        $this->berkasModel = new BerkasPendaftaranModel();
     }
 
     public function pilihJalur(): string
@@ -53,9 +53,9 @@ class Pendaftaran extends BaseController
         $ringkasanKuota = $periode ? $this->kuotaService->getRingkasanKuota((int) $periode['id_periode']) : [];
 
         return view('pendaftaran/pilih_jalur', [
-            'title'   => 'Pilih Jalur Pendaftaran - SIM Mahasantri',
+            'title' => 'Pilih Jalur Pendaftaran - SIM Mahasantri',
             'periode' => $periode,
-            'kuota'   => $ringkasanKuota,
+            'kuota' => $ringkasanKuota,
         ]);
     }
 
@@ -65,7 +65,7 @@ class Pendaftaran extends BaseController
         $jalurNorm = strtoupper(trim($jalur)) === 'LAMA' ? 'LAMA' : 'BARU';
         $periode = $this->kuotaService->getPeriodeAktif();
 
-        if (! $periode) {
+        if (!$periode) {
             return redirect()->to('/')->with('error', 'Periode pendaftaran belum tersedia.');
         }
 
@@ -92,12 +92,12 @@ class Pendaftaran extends BaseController
                 ->where('id_periode', $idPeriode)
                 ->first();
 
-            if ($dbDraft && ! empty($dbDraft['data_draf'])) {
+            if ($dbDraft && !empty($dbDraft['data_draf'])) {
                 $decoded = json_decode((string) $dbDraft['data_draf'], true);
                 if (is_array($decoded)) {
                     $draftData = array_merge($decoded, $draftData);
                 }
-                if (! $this->request->getGet('step') && ! empty($dbDraft['langkah_terakhir'])) {
+                if (!$this->request->getGet('step') && !empty($dbDraft['langkah_terakhir'])) {
                     $langkahAktif = (int) $dbDraft['langkah_terakhir'];
                 }
             }
@@ -122,16 +122,16 @@ class Pendaftaran extends BaseController
             : 'pendaftaran/form_baru';
 
         return view($formView, [
-            'title'         => 'Formulir Pendaftaran Mahasantri ' . ($jalurNorm === 'LAMA' ? 'Lama' : 'Baru'),
-            'jalur'         => $jalurNorm,
-            'periode'       => $periode,
-            'kuota'         => $ringkasanKuota,
-            'draft'         => $draftData,
-            'step'          => $langkahAktif,
-            'fileErrors'    => is_array($fileErrors) ? $fileErrors : [],
+            'title' => 'Formulir Pendaftaran Mahasantri ' . ($jalurNorm === 'LAMA' ? 'Lama' : 'Baru'),
+            'jalur' => $jalurNorm,
+            'periode' => $periode,
+            'kuota' => $ringkasanKuota,
+            'draft' => $draftData,
+            'step' => $langkahAktif,
+            'fileErrors' => is_array($fileErrors) ? $fileErrors : [],
             'uploadedFiles' => is_array($uploadedFiles) ? $uploadedFiles : [],
-            'isLoggedIn'    => (bool) $session->get('isLoggedIn'),
-            'loggedEmail'   => (string) ($session->get('email') ?? ''),
+            'isLoggedIn' => (bool) $session->get('isLoggedIn'),
+            'loggedEmail' => (string) ($session->get('email') ?? ''),
         ]);
     }
 
@@ -150,7 +150,7 @@ class Pendaftaran extends BaseController
         $jalurNorm = strtoupper(trim($jalur)) === 'LAMA' ? 'LAMA' : 'BARU';
         $periode = $this->kuotaService->getPeriodeAktif();
 
-        if (! $periode) {
+        if (!$periode) {
             return redirect()->to('/')->with('error', 'Periode pendaftaran tidak aktif.');
         }
 
@@ -160,13 +160,13 @@ class Pendaftaran extends BaseController
         $sessionFilesKey = 'wizard_files_' . $jalurNorm . '_' . $idPeriode;
 
         $currentDraft = $session->get($sessionDraftKey);
-        if (! is_array($currentDraft)) {
+        if (!is_array($currentDraft)) {
             $currentDraft = [];
         }
 
         $currentStep = (int) ($this->request->getPost('current_step') ?? 1);
-        $targetStep  = (int) ($this->request->getPost('target_step') ?? ($currentStep + 1));
-        $action      = (string) ($this->request->getPost('action') ?? 'next');
+        $targetStep = (int) ($this->request->getPost('target_step') ?? ($currentStep + 1));
+        $action = (string) ($this->request->getPost('action') ?? 'next');
 
         $post = $this->request->getPost();
         unset($post['csrf_test_name'], $post['current_step'], $post['target_step'], $post['action']);
@@ -179,47 +179,47 @@ class Pendaftaran extends BaseController
 
         $merged = array_merge($currentDraft, $post);
 
-       // Kotak "alamat sama" hanya dibaca dari langkah 3, supaya melepas centang benar-benar berlaku.
-if ($currentStep === 3) {
-    $merged['sama_dengan_alamat_mahasantri'] = ! empty($post['sama_dengan_alamat_mahasantri']) ? 1 : 0;
-}
-if (! empty($merged['sama_dengan_alamat_mahasantri']) && ! empty($merged['alamat_domisili'])) {
-    $merged['alamat_orang_tua'] = $merged['alamat_domisili'];
-}
+        // Kotak "alamat sama" hanya dibaca dari langkah 3, supaya melepas centang benar-benar berlaku.
+        if ($currentStep === 3) {
+            $merged['sama_dengan_alamat_mahasantri'] = !empty($post['sama_dengan_alamat_mahasantri']) ? 1 : 0;
+        }
+        if (!empty($merged['sama_dengan_alamat_mahasantri']) && !empty($merged['alamat_domisili'])) {
+            $merged['alamat_orang_tua'] = $merged['alamat_domisili'];
+        }
 
-// Jalur masuk Mahasantri Baru: dari dropdown, atau teks bebas jika memilih "Yang lain".
-if ($jalurNorm === 'BARU' && $currentStep === 2) {
-    $opsiJalur = ['SNBT', 'SPAN PTKIN', 'SNBP', 'UM PTKIN', 'MANDIRI', 'MANDIRI PRESTASI'];
-    $pilihan   = trim((string) ($post['jalur_masuk_pilihan'] ?? ''));
-    $lainnya   = mb_substr(trim((string) ($post['jalur_masuk_lainnya'] ?? '')), 0, 50);
+        // Jalur masuk Mahasantri Baru: dari dropdown, atau teks bebas jika memilih "Yang lain".
+        if ($jalurNorm === 'BARU' && $currentStep === 2) {
+            $opsiJalur = ['SNBT', 'SPAN PTKIN', 'SNBP', 'UM PTKIN', 'MANDIRI', 'MANDIRI PRESTASI'];
+            $pilihan = trim((string) ($post['jalur_masuk_pilihan'] ?? ''));
+            $lainnya = mb_substr(trim((string) ($post['jalur_masuk_lainnya'] ?? '')), 0, 50);
 
-    if ($pilihan === 'LAINNYA') {
-        $merged['jalur_masuk'] = $lainnya;
-    } elseif (in_array($pilihan, $opsiJalur, true)) {
-        $merged['jalur_masuk']         = $pilihan;
-        $merged['jalur_masuk_lainnya'] = '';
-    } else {
-        $merged['jalur_masuk'] = '';
-    }
-}
+            if ($pilihan === 'LAINNYA') {
+                $merged['jalur_masuk'] = $lainnya;
+            } elseif (in_array($pilihan, $opsiJalur, true)) {
+                $merged['jalur_masuk'] = $pilihan;
+                $merged['jalur_masuk_lainnya'] = '';
+            } else {
+                $merged['jalur_masuk'] = '';
+            }
+        }
 
         $session->set($sessionDraftKey, $merged);
 
         if ($action === 'next') {
             if ($currentStep === 2 && $jalurNorm === 'BARU' && trim((string) ($merged['jalur_masuk'] ?? '')) === '') {
-    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
-        ->with('error', 'Jalur masuk wajib dipilih. Jika memilih "Yang lain", tuliskan jalur masuk Anda.');
-}
+                return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
+                    ->with('error', 'Jalur masuk wajib dipilih. Jika memilih "Yang lain", tuliskan jalur masuk Anda.');
+            }
 
-if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) === '') {
-    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=3')
-        ->with('error', 'Alamat orang tua / wali wajib diisi, atau centang "Alamat orang tua sama dengan alamat mahasantri".');
-}
-            if ($currentStep === 1 && ! $session->get('isLoggedIn')) {
+            if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) === '') {
+                return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=3')
+                    ->with('error', 'Alamat orang tua / wali wajib diisi, atau centang "Alamat orang tua sama dengan alamat mahasantri".');
+            }
+            if ($currentStep === 1 && !$session->get('isLoggedIn')) {
                 $email = strtolower(trim((string) ($merged['email'] ?? '')));
-                $pwd   = (string) ($session->get('wizard_pwd_' . $jalurNorm . '_' . $idPeriode) ?? '');
+                $pwd = (string) ($session->get('wizard_pwd_' . $jalurNorm . '_' . $idPeriode) ?? '');
 
-                if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=1')
                         ->with('error', 'Alamat email aktif wajib diisi dengan format yang valid pada Langkah 1.');
                 }
@@ -239,14 +239,19 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
             if ($currentStep === 2) {
                 $jk = strtoupper(trim((string) ($merged['jenis_asrama'] ?? '')));
                 $nama = trim((string) ($merged['nama_lengkap'] ?? ''));
-                if ($nama === '' || ! in_array($jk, ['PUTRA', 'PUTRI'], true)) {
+                if ($nama === '' || !in_array($jk, ['PUTRA', 'PUTRI'], true)) {
                     return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
                         ->with('error', 'Nama lengkap dan pilihan jenis kelamin / asrama (Putra atau Putri) wajib diisi.');
+                }
+                $fakultas = trim((string) ($merged['fakultas'] ?? ''));
+                if (!in_array($fakultas, config('Fakultas')->daftar, true)) {
+                    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
+                        ->with('error', 'Fakultas wajib dipilih dari daftar yang tersedia.');
                 }
                 if ($jalurNorm === 'LAMA') {
                     $nim = trim((string) ($merged['nim'] ?? ''));
                     $sem = (int) ($merged['semester'] ?? 0);
-                    if ($nim === '' || ! in_array($sem, [3, 5], true)) {
+                    if ($nim === '' || !in_array($sem, [3, 5], true)) {
                         return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
                             ->with('error', 'Mahasantri Lama wajib mengisi NIM dan memilih semester 3 atau 5.');
                     }
@@ -255,7 +260,7 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
 
             if ($currentStep === 5) {
                 $fileErrors = $this->prosesUnggahBerkas($jalurNorm, $idPeriode, $sessionFilesKey);
-                if (! empty($fileErrors)) {
+                if (!empty($fileErrors)) {
                     $session->setFlashdata('file_errors', $fileErrors);
                     return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=5')
                         ->with('error', 'Satu atau lebih berkas belum memenuhi ketentuan ukuran/format.');
@@ -273,12 +278,12 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
                 ->first();
 
             $drafPayload = [
-                'id_pengguna'       => $idPengguna,
-                'id_periode'        => $idPeriode,
+                'id_pengguna' => $idPengguna,
+                'id_periode' => $idPeriode,
                 'jalur_pendaftaran' => $jalurNorm,
-                'langkah_terakhir'  => max(1, min(6, $targetStep)),
-                'data_draf'         => json_encode($safeDraft, JSON_UNESCAPED_UNICODE),
-                'diperbarui_pada'   => date('Y-m-d H:i:s'),
+                'langkah_terakhir' => max(1, min(6, $targetStep)),
+                'data_draf' => json_encode($safeDraft, JSON_UNESCAPED_UNICODE),
+                'diperbarui_pada' => date('Y-m-d H:i:s'),
             ];
 
             if ($existingDraft) {
@@ -296,42 +301,42 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
     {
         $session = session();
         $uploaded = $session->get($sessionFilesKey);
-        if (! is_array($uploaded)) {
+        if (!is_array($uploaded)) {
             $uploaded = [];
         }
 
         $errors = [];
         $targetDir = WRITEPATH . 'uploads/pendaftaran/' . $idPeriode;
-        if (! is_dir($targetDir)) {
+        if (!is_dir($targetDir)) {
             mkdir($targetDir, 0775, true);
         }
 
         $pasfoto = $this->request->getFile('pasfoto');
         if ($pasfoto && $pasfoto->getError() !== UPLOAD_ERR_NO_FILE) {
-            if (! $pasfoto->isValid()) {
+            if (!$pasfoto->isValid()) {
                 $errors['pasfoto'] = [
                     'nama_file' => $pasfoto->getClientName() ?: 'pasfoto',
                     'ukuran_mb' => number_format($pasfoto->getSizeByUnit('mb'), 2),
-                    'pesan'     => 'Berkas pasfoto gagal diproses atau melebihi batas ukuran.',
+                    'pesan' => 'Berkas pasfoto gagal diproses atau melebihi batas ukuran.',
                 ];
             } else {
                 $ext = strtolower((string) $pasfoto->getClientExtension());
                 $sizeBytes = (int) $pasfoto->getSize();
-                if (! in_array($ext, ['jpg', 'jpeg'], true) || $sizeBytes > 1048576) {
+                if (!in_array($ext, ['jpg', 'jpeg'], true) || $sizeBytes > 1048576) {
                     $errors['pasfoto'] = [
                         'nama_file' => $pasfoto->getClientName(),
                         'ukuran_mb' => number_format($sizeBytes / 1048576, 2),
-                        'pesan'     => 'Pasfoto 3x4 harus berformat JPG/JPEG dan berukuran maksimal 1 MB.',
+                        'pesan' => 'Pasfoto 3x4 harus berformat JPG/JPEG dan berukuran maksimal 1 MB.',
                     ];
                 } else {
                     $newName = 'pasfoto_' . uniqid('', true) . '.' . $ext;
                     $pasfoto->move($targetDir, $newName);
                     $uploaded['pasfoto'] = [
                         'jenis_berkas' => 'PASFOTO_3X4',
-                        'nama_file'    => $pasfoto->getClientName(),
-                        'path_file'    => 'writable/uploads/pendaftaran/' . $idPeriode . '/' . $newName,
-                        'format_file'  => strtoupper($ext),
-                        'ukuran_kb'    => max(1, (int) ceil($sizeBytes / 1024)),
+                        'nama_file' => $pasfoto->getClientName(),
+                        'path_file' => 'writable/uploads/pendaftaran/' . $idPeriode . '/' . $newName,
+                        'format_file' => strtoupper($ext),
+                        'ukuran_kb' => max(1, (int) ceil($sizeBytes / 1024)),
                     ];
                 }
             }
@@ -339,17 +344,17 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
             $errors['pasfoto'] = [
                 'nama_file' => '-',
                 'ukuran_mb' => '0.00',
-                'pesan'     => 'Pasfoto resmi 3x4 (JPG, maks. 1 MB) wajib diunggah.',
+                'pesan' => 'Pasfoto resmi 3x4 (JPG, maks. 1 MB) wajib diunggah.',
             ];
         }
 
         $buktiUkt = $this->request->getFile('bukti_ukt');
         if ($buktiUkt && $buktiUkt->getError() !== UPLOAD_ERR_NO_FILE) {
-            if (! $buktiUkt->isValid()) {
+            if (!$buktiUkt->isValid()) {
                 $errors['bukti_ukt'] = [
                     'nama_file' => $buktiUkt->getClientName() ?: 'bukti_ukt.pdf',
                     'ukuran_mb' => number_format($buktiUkt->getSizeByUnit('mb'), 2),
-                    'pesan'     => 'Berkas bukti UKT/diterima UINSA gagal diproses.',
+                    'pesan' => 'Berkas bukti UKT/diterima UINSA gagal diproses.',
                 ];
             } else {
                 $ext = strtolower((string) $buktiUkt->getClientExtension());
@@ -358,17 +363,17 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
                     $errors['bukti_ukt'] = [
                         'nama_file' => $buktiUkt->getClientName(),
                         'ukuran_mb' => number_format($sizeBytes / 1048576, 2),
-                        'pesan'     => 'Bukti UKT / bukti diterima di UINSA harus berformat PDF dan berukuran maksimal 1 MB.',
+                        'pesan' => 'Bukti UKT / bukti diterima di UINSA harus berformat PDF dan berukuran maksimal 1 MB.',
                     ];
                 } else {
                     $newName = 'bukti_ukt_' . uniqid('', true) . '.pdf';
                     $buktiUkt->move($targetDir, $newName);
                     $uploaded['bukti_ukt'] = [
                         'jenis_berkas' => 'BUKTI_UKT_UINSA',
-                        'nama_file'    => $buktiUkt->getClientName(),
-                        'path_file'    => 'writable/uploads/pendaftaran/' . $idPeriode . '/' . $newName,
-                        'format_file'  => 'PDF',
-                        'ukuran_kb'    => max(1, (int) ceil($sizeBytes / 1024)),
+                        'nama_file' => $buktiUkt->getClientName(),
+                        'path_file' => 'writable/uploads/pendaftaran/' . $idPeriode . '/' . $newName,
+                        'format_file' => 'PDF',
+                        'ukuran_kb' => max(1, (int) ceil($sizeBytes / 1024)),
                     ];
                 }
             }
@@ -376,7 +381,7 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
             $errors['bukti_ukt'] = [
                 'nama_file' => '-',
                 'ukuran_mb' => '0.00',
-                'pesan'     => 'Bukti UKT atau bukti diterima di UINSA (PDF, maks. 1 MB) wajib diunggah.',
+                'pesan' => 'Bukti UKT atau bukti diterima di UINSA (PDF, maks. 1 MB) wajib diunggah.',
             ];
         }
 
@@ -389,7 +394,7 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
         $jalurNorm = strtoupper(trim($jalur)) === 'LAMA' ? 'LAMA' : 'BARU';
         $periode = $this->kuotaService->getPeriodeAktif();
 
-        if (! $periode) {
+        if (!$periode) {
             return redirect()->to('/')->with('error', 'Periode pendaftaran tidak tersedia.');
         }
 
@@ -397,10 +402,11 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
         $session = session();
         $sessionDraftKey = 'wizard_draft_' . $jalurNorm . '_' . $idPeriode;
         $sessionFilesKey = 'wizard_files_' . $jalurNorm . '_' . $idPeriode;
-        $sessionPwdKey   = 'wizard_pwd_' . $jalurNorm . '_' .$idPeriode;
+        $sessionPwdKey = 'wizard_pwd_' . $jalurNorm . '_' . $idPeriode;
 
         $draft = $session->get($sessionDraftKey);
-        if (! is_array($draft)) {$draft = [];
+        if (!is_array($draft)) {
+            $draft = [];
         }
 
         $setuju = (int) ($this->request->getPost('setuju_pernyataan') ?? 0);
@@ -410,97 +416,102 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
         }
 
         $jenisAsrama = strtoupper(trim((string) ($draft['jenis_asrama'] ?? '')));
-        if (! in_array($jenisAsrama, ['PUTRA', 'PUTRI'], true)) {
+        if (!in_array($jenisAsrama, ['PUTRA', 'PUTRI'], true)) {
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
                 ->with('error', 'Jenis kelamin / asrama (Putra atau Putri) wajib dipilih.');
         }
 
-        if (! $this->kuotaService->cekSlotTersedia($idPeriode, $jalurNorm, $jenisAsrama)) {
+        if (!$this->kuotaService->cekSlotTersedia($idPeriode, $jalurNorm, $jenisAsrama)) {
             $kuotaPenuh = $this->kuotaService->getSisaKuotaKategori($idPeriode, $jalurNorm, $jenisAsrama) <= 0;
             $pesanKuota = $kuotaPenuh
                 ? 'Kuota Pendaftaran Telah Penuh untuk kategori ini.'
                 : 'Periode pendaftaran sedang ditutup.';
             $session->setFlashdata('kuota_penuh_info', [
                 'kategori' => $jalurNorm,
-                'asrama'   => $jenisAsrama,
-                'pesan'    => $pesanKuota . ' Data draf Anda tetap dipertahankan.',
+                'asrama' => $jenisAsrama,
+                'pesan' => $pesanKuota . ' Data draf Anda tetap dipertahankan.',
             ]);
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=6')
                 ->with('error', $pesanKuota . ' Silakan pilih jalur lain yang masih tersedia atau kembali ke beranda.');
         }
 
         $uploadedFiles = $session->get($sessionFilesKey);
-        if (! is_array($uploadedFiles) || empty($uploadedFiles['pasfoto']) || empty($uploadedFiles['bukti_ukt'])) {
+        if (!is_array($uploadedFiles) || empty($uploadedFiles['pasfoto']) || empty($uploadedFiles['bukti_ukt'])) {
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=5')
                 ->with('error', 'Berkas pasfoto 3x4 (JPG, maks. 1 MB) dan bukti UKT/diterima UINSA (PDF, maks. 1 MB) wajib lengkap sebelum mengirim.');
         }
 
         $db = \Config\Database::connect();
-        $now = date('Y-m-d H:i:s');$batas24Jam = date('Y-m-d H:i:s', time() + 86400);
+        $now = date('Y-m-d H:i:s');
+        $batas24Jam = date('Y-m-d H:i:s', time() + 86400);
 
-        $loggedUserId = $session->get('id_pengguna') ? (int)$session->get('id_pengguna') : null;
-        $email =$loggedUserId
+        $loggedUserId = $session->get('id_pengguna') ? (int) $session->get('id_pengguna') : null;
+        $email = $loggedUserId
             ? (string) $session->get('email')
             : strtolower(trim((string) ($draft['email'] ?? '')));
 
         $passwordRaw = (string) ($session->get($sessionPwdKey) ?? '');
 
-        if (! $loggedUserId && ($email === '' || strlen($passwordRaw) < 8)) {
+        if (!$loggedUserId && ($email === '' || strlen($passwordRaw) < 8)) {
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=1')
                 ->with('error', 'Email aktif dan kata sandi (minimal 8 karakter) wajib diisi pada Langkah 1.');
         }
 
         $db->transStart();
 
-        if (! $this->kuotaService->kunciSlotTersedia($idPeriode, $jalurNorm, $jenisAsrama)) {
+        if (!$this->kuotaService->kunciSlotTersedia($idPeriode, $jalurNorm, $jenisAsrama)) {
             $db->transRollback();
             $session->setFlashdata('kuota_penuh_info', [
                 'kategori' => $jalurNorm,
-                'asrama'   => $jenisAsrama,
-                'pesan'    => 'Kuota Pendaftaran Telah Penuh atau periode pendaftaran telah ditutup. Data draf Anda tetap dipertahankan.',
+                'asrama' => $jenisAsrama,
+                'pesan' => 'Kuota Pendaftaran Telah Penuh atau periode pendaftaran telah ditutup. Data draf Anda tetap dipertahankan.',
             ]);
 
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=6')
                 ->with('error', 'Kuota Pendaftaran Telah Penuh atau periode pendaftaran telah ditutup. Pendaftaran Anda belum disimpan.');
         }
 
-        if (! $loggedUserId) {
-            if ($this->penggunaModel->where('email', $email)->countAllResults() > 0) {$db->transRollback();
+        if (!$loggedUserId) {
+            if ($this->penggunaModel->where('email', $email)->countAllResults() > 0) {
+                $db->transRollback();
                 return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=1')
                     ->with('error', 'Email sudah terdaftar. Silakan masuk melalui halaman Masuk atau gunakan email aktif lain.');
             }
 
-            $idPengguna = (int)$this->penggunaModel->insert([
-                'email'         => $email,
+            $idPengguna = (int) $this->penggunaModel->insert([
+                'email' => $email,
                 'password_hash' => password_hash($passwordRaw, PASSWORD_DEFAULT),
-                'peran'         => 'MAHASANTRI',
-                'status_aktif'  => 1,
-                'dibuat_pada'   => $now,
+                'peran' => 'MAHASANTRI',
+                'status_aktif' => 1,
+                'dibuat_pada' => $now,
             ]);
         } else {
-            $idPengguna =$loggedUserId;
+            $idPengguna = $loggedUserId;
         }
 
-        $nimInput = trim((string) ($draft['nim'] ?? ''));$nimValue = $nimInput !== '' ?$nimInput : null;
+        $nimInput = trim((string) ($draft['nim'] ?? ''));
+        $nimValue = $nimInput !== '' ? $nimInput : null;
         $semesterValue = $jalurNorm === 'LAMA' ? (int) ($draft['semester'] ?? 3) : 1;
 
-        $existingMhs =$this->mahasantriModel->where('id_pengguna', $idPengguna)->first();$mhsPayload = [
-            'id_pengguna'     => $idPengguna,
-            'nim'             => $nimValue,
-            'nama_lengkap'    => trim((string) ($draft['nama_lengkap'] ?? 'Calon Mahasantri')),
-            'tempat_lahir'    => trim((string) ($draft['tempat_lahir'] ?? 'Surabaya')),
-            'tgl_lahir'       => ! empty($draft['tgl_lahir']) ? (string) $draft['tgl_lahir'] : '2007-01-01',
+        $existingMhs = $this->mahasantriModel->where('id_pengguna', $idPengguna)->first();
+        $mhsPayload = [
+            'id_pengguna' => $idPengguna,
+            'nim' => $nimValue,
+            'nama_lengkap' => trim((string) ($draft['nama_lengkap'] ?? 'Calon Mahasantri')),
+            'tempat_lahir' => trim((string) ($draft['tempat_lahir'] ?? 'Surabaya')),
+            'tgl_lahir' => !empty($draft['tgl_lahir']) ? (string) $draft['tgl_lahir'] : '2007-01-01',
             'alamat_domisili' => trim((string) ($draft['alamat_domisili'] ?? '-')),
-            'no_whatsapp'     => trim((string) ($draft['no_whatsapp'] ?? '-')),
-            'fakultas'        => trim((string) ($draft['fakultas'] ?? '-')),
-            'program_studi'   => trim((string) ($draft['program_studi'] ?? '-')),
-            'jalur_masuk'     => trim((string) ($draft['jalur_masuk'] ?? ($jalurNorm === 'LAMA' ? 'Mahasiswa Aktif UINSA' : 'SNBP/SNBT/Mandiri'))),
-            'semester'        => $semesterValue,
-            'pernah_mukim'    => ! empty($draft['pernah_mukim']) ? 1 : 0,
+            'no_whatsapp' => trim((string) ($draft['no_whatsapp'] ?? '-')),
+            'fakultas' => trim((string) ($draft['fakultas'] ?? '-')),
+            'program_studi' => trim((string) ($draft['program_studi'] ?? '-')),
+            'jalur_masuk' => trim((string) ($draft['jalur_masuk'] ?? ($jalurNorm === 'LAMA' ? 'Mahasiswa Aktif UINSA' : 'SNBP/SNBT/Mandiri'))),
+            'semester' => $semesterValue,
+            'pernah_mukim' => !empty($draft['pernah_mukim']) ? 1 : 0,
         ];
 
-        if ($existingMhs) {$this->mahasantriModel->update((int) $existingMhs['id_mahasantri'],$mhsPayload);
-            $idMahasantri = (int)$existingMhs['id_mahasantri'];
+        if ($existingMhs) {
+            $this->mahasantriModel->update((int) $existingMhs['id_mahasantri'], $mhsPayload);
+            $idMahasantri = (int) $existingMhs['id_mahasantri'];
         } else {
             $idMahasantri = (int) $this->mahasantriModel->insert($mhsPayload);
         }
@@ -512,58 +523,59 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
             ? ($statusBeasiswaInput === 'beasiswa' ? 'BEASISWA' : 'NON_BEASISWA')
             : 'NON_BEASISWA';
 
-        $idPendaftaran = (int)$this->pendaftaranModel->insert([
-            'nomor_registrasi'         => $noReg,
-            'id_mahasantri'            => $idMahasantri,
-            'id_periode'               => $idPeriode,
-            'kategori_pendaftar'       => $jalurNorm,
-            'jenis_asrama'             => $jenisAsrama,
-            'status_beasiswa'          => $statusBeasiswa,
-            'setuju_pernyataan'        => 1,
-            'total_tagihan'            => $biayaTotal,
-            'status_pendaftaran'       => 'TERDAFTAR',
-            'waktu_daftar'             => $now,
+        $idPendaftaran = (int) $this->pendaftaranModel->insert([
+            'nomor_registrasi' => $noReg,
+            'id_mahasantri' => $idMahasantri,
+            'id_periode' => $idPeriode,
+            'kategori_pendaftar' => $jalurNorm,
+            'jenis_asrama' => $jenisAsrama,
+            'status_beasiswa' => $statusBeasiswa,
+            'setuju_pernyataan' => 1,
+            'total_tagihan' => $biayaTotal,
+            'status_pendaftaran' => 'TERDAFTAR',
+            'waktu_daftar' => $now,
             'batas_pembayaran_pertama' => $batas24Jam,
         ]);
 
-        $alamatOrtu = ! empty($draft['sama_dengan_alamat_mahasantri'])
+        $alamatOrtu = !empty($draft['sama_dengan_alamat_mahasantri'])
             ? $mhsPayload['alamat_domisili']
             : trim((string) ($draft['alamat_orang_tua'] ?? $mhsPayload['alamat_domisili']));
 
         $this->ortuModel->insert([
-            'id_pendaftaran'                => $idPendaftaran,
-            'nama_ayah'                     => trim((string) ($draft['nama_ayah'] ?? '-')),
-            'pekerjaan_ayah'                => trim((string) ($draft['pekerjaan_ayah'] ?? '-')),
-            'nama_ibu'                      => trim((string) ($draft['nama_ibu'] ?? '-')),
-            'pekerjaan_ibu'                 => trim((string) ($draft['pekerjaan_ibu'] ?? '-')),
-            'alamat_orang_tua'              => $alamatOrtu,
-            'sama_dengan_alamat_mahasantri' => ! empty($draft['sama_dengan_alamat_mahasantri']) ? 1 : 0,
-            'no_whatsapp_wali'              => trim((string) ($draft['no_whatsapp_wali'] ?? $mhsPayload['no_whatsapp'])),
+            'id_pendaftaran' => $idPendaftaran,
+            'nama_ayah' => trim((string) ($draft['nama_ayah'] ?? '-')),
+            'pekerjaan_ayah' => trim((string) ($draft['pekerjaan_ayah'] ?? '-')),
+            'nama_ibu' => trim((string) ($draft['nama_ibu'] ?? '-')),
+            'pekerjaan_ibu' => trim((string) ($draft['pekerjaan_ibu'] ?? '-')),
+            'alamat_orang_tua' => $alamatOrtu,
+            'sama_dengan_alamat_mahasantri' => !empty($draft['sama_dengan_alamat_mahasantri']) ? 1 : 0,
+            'no_whatsapp_wali' => trim((string) ($draft['no_whatsapp_wali'] ?? $mhsPayload['no_whatsapp'])),
         ]);
 
         $this->kemampuanModel->insert([
-            'id_pendaftaran'  => $idPendaftaran,
-            'bahasa_arab'     => trim((string) ($draft['bahasa_arab'] ?? 'Cukup')),
-            'bahasa_inggris'  => trim((string) ($draft['bahasa_inggris'] ?? 'Cukup')),
-            'baca_alquran'    => trim((string) ($draft['baca_alquran'] ?? 'Baik')),
+            'id_pendaftaran' => $idPendaftaran,
+            'bahasa_arab' => trim((string) ($draft['bahasa_arab'] ?? 'Cukup')),
+            'bahasa_inggris' => trim((string) ($draft['bahasa_inggris'] ?? 'Cukup')),
+            'baca_alquran' => trim((string) ($draft['baca_alquran'] ?? 'Baik')),
             'hafalan_alquran' => trim((string) ($draft['hafalan_alquran'] ?? 'Juz 30')),
-            'prestasi'        => trim((string) ($draft['prestasi'] ?? '')),
+            'prestasi' => trim((string) ($draft['prestasi'] ?? '')),
         ]);
 
         foreach (['pasfoto', 'bukti_ukt'] as $keyFile) {
-            $f =$uploadedFiles[$keyFile];$this->berkasModel->insert([
-                'id_pendaftaran'  => $idPendaftaran,
-                'jenis_berkas'    => $f['jenis_berkas'],
-                'nama_file'       => $f['nama_file'],
-                'path_file'       => $f['path_file'],
-                'format_file'     => $f['format_file'],
-                'ukuran_kb'       => $f['ukuran_kb'],
+            $f = $uploadedFiles[$keyFile];
+            $this->berkasModel->insert([
+                'id_pendaftaran' => $idPendaftaran,
+                'jenis_berkas' => $f['jenis_berkas'],
+                'nama_file' => $f['nama_file'],
+                'path_file' => $f['path_file'],
+                'format_file' => $f['format_file'],
+                'ukuran_kb' => $f['ukuran_kb'],
                 'status_validasi' => 'TERVALIDASI',
-                'waktu_unggah'    => $now,
+                'waktu_unggah' => $now,
             ]);
         }
 
-        $this->drafModel->where('id_pengguna', $idPengguna)->where('id_periode',$idPeriode)->delete();
+        $this->drafModel->where('id_pengguna', $idPengguna)->where('id_periode', $idPeriode)->delete();
 
         $db->transComplete();
 
@@ -572,15 +584,16 @@ if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) ===
                 ->with('error', 'Terjadi kesalahan saat menyimpan pendaftaran. Silakan coba kembali.');
         }
 
-        $session->remove([$sessionDraftKey, $sessionFilesKey,$sessionPwdKey]);
+        $session->remove([$sessionDraftKey, $sessionFilesKey, $sessionPwdKey]);
 
-        if (! $loggedUserId) {
-            $session->regenerate();$session->set([
-                'isLoggedIn'    => true,
-                'id_pengguna'   => $idPengguna,
-                'email'         => $email,
-                'peran'         => 'MAHASANTRI',
-                'nama_lengkap'  => $mhsPayload['nama_lengkap'],
+        if (!$loggedUserId) {
+            $session->regenerate();
+            $session->set([
+                'isLoggedIn' => true,
+                'id_pengguna' => $idPengguna,
+                'email' => $email,
+                'peran' => 'MAHASANTRI',
+                'nama_lengkap' => $mhsPayload['nama_lengkap'],
                 'last_activity' => time(),
             ]);
         }

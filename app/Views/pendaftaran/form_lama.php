@@ -185,10 +185,23 @@ $stepsMeta = [
                         </div>
                     </div>
                     <div class="grid-2">
-                        <div class="form-group">
-                            <label class="form-label" for="fakultas">Fakultas *</label>
-                            <input type="text" id="fakultas" name="fakultas" value="<?= esc((string) ($d['fakultas'] ?? '')) ?>" required class="form-control">
-                        </div>
+                        <?php
+$opsiFakultas    = config('Fakultas')->daftar;
+$fakultasTersimpan = trim((string) ($d['fakultas'] ?? ''));
+?>
+<div class="form-group">
+    <label class="form-label" for="fakultas">Fakultas *</label>
+    <select id="fakultas" name="fakultas" required class="form-select">
+        <option value="">-- Pilih Fakultas --</option>
+        <?php foreach ($opsiFakultas as $opsi): ?>
+            <option value="<?= esc($opsi) ?>" <?= $fakultasTersimpan === $opsi ? 'selected' : '' ?>><?= esc($opsi) ?></option>
+        <?php endforeach; ?>
+        <?php if ($fakultasTersimpan !== '' && ! in_array($fakultasTersimpan, $opsiFakultas, true)): ?>
+            <?php /* Draf lama yang diketik manual: tetap ditampilkan agar tidak hilang */ ?>
+            <option value="<?= esc($fakultasTersimpan) ?>" selected><?= esc($fakultasTersimpan) ?></option>
+        <?php endif; ?>
+    </select>
+</div>
                         <div class="form-group">
                             <label class="form-label" for="program_studi">Program studi *</label>
                             <input type="text" id="program_studi" name="program_studi" value="<?= esc((string) ($d['program_studi'] ?? '')) ?>" required class="form-control">
