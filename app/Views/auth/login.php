@@ -14,7 +14,7 @@ $errMsg = (string) ($session->getFlashdata('error') ?? '');
                 <h2 style="margin:0 0 8px;font-size:22px;line-height:1.25;">Sistem Informasi Manajemen Pendaftaran & Pembayaran Mahasantri</h2>
                 <p style="margin:0 0 22px;font-size:12.5px;opacity:0.85;font-style:italic;">"Mahasantri Berdikari, Mahasantri Berprestasi"</p>
                 <div style="font-size:12.5px;line-height:1.7;opacity:0.92;">
-                    <div style="margin-bottom:8px;">• Kode VA dan notifikasi dikirim ke email Anda</div>
+                    <div style="margin-bottom:8px;">• Kode VA dan pengingat pelunasan tampil di portal Anda</div>
                     <div style="margin-bottom:8px;">• Status pembayaran diperbarui otomatis</div>
                     <div>• Hak akses dibatasi sesuai peran (Mahasantri / Pengurus)</div>
                 </div>

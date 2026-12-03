@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditService;
-use App\Libraries\EmailNotifikasiService;
 use App\Libraries\KuotaService;
 use App\Libraries\PembayaranService;
 use App\Models\BerkasPendaftaranModel;
@@ -20,7 +19,6 @@ class Pendaftaran extends BaseController
     protected KuotaService $kuotaService;
     protected PembayaranService $pembayaranService;
     protected AuditService $audit;
-    protected EmailNotifikasiService $emailNotifikasi;
     protected PeriodePendaftaranModel $periodeModel;
     protected DrafFormulirModel $drafModel;
     protected PenggunaModel $penggunaModel;
@@ -35,7 +33,6 @@ class Pendaftaran extends BaseController
         $this->kuotaService = new KuotaService();
         $this->pembayaranService = new PembayaranService();
         $this->audit = new AuditService();
-        $this->emailNotifikasi = new EmailNotifikasiService();
         $this->periodeModel = new PeriodePendaftaranModel();
         $this->drafModel = new DrafFormulirModel();
         $this->penggunaModel = new PenggunaModel();
@@ -608,15 +605,6 @@ class Pendaftaran extends BaseController
             ['nomor_registrasi' => $noReg, 'status_pendaftaran' => 'TERDAFTAR'],
             $idPengguna
         );
-
-        try {
-            $this->emailNotifikasi->kirimPendaftaran($idPendaftaran);
-        } catch (\Throwable $exception) {
-            log_message('error', 'Email pendaftaran gagal diproses untuk ID pendaftaran {id}: {reason}', [
-                'id' => $idPendaftaran,
-                'reason' => $exception->getMessage(),
-            ]);
-        }
 
         return redirect()->to('mahasantri/status-pembayaran')
             ->with('success', 'Pendaftaran berhasil dikirim. Pilih skema pembayaran untuk melanjutkan melalui Midtrans.');

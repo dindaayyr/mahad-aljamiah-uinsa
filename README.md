@@ -47,6 +47,7 @@ Akun contoh menggunakan hash password bawaan dari dump SQL. Segera ganti passwor
 - Formulir pendaftaran bertahap dengan penyimpanan draf dan unggah berkas.
 - Login, lupa password, dan reset password.
 - Instruksi pembayaran Midtrans Snap, status pembayaran, riwayat transaksi, dokumen, dan pembatalan dengan konfirmasi.
+- Notifikasi dalam aplikasi: ikon lonceng dan halaman pengingat pelunasan H-7, H-3, H-1, H-0.
 
 ### Pengurus
 - Dashboard dan data pendaftar.
@@ -62,17 +63,13 @@ Akun contoh menggunakan hash password bawaan dari dump SQL. Segera ganti passwor
 
 Pembayaran menggunakan Midtrans Snap yang sudah terintegrasi. Isi `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_IS_PRODUCTION` di `.env` dengan kredensial dari administrator/merchant Midtrans; jangan menyimpan kredensial tersebut di repository. Daftarkan callback publik HTTPS `/midtrans/callback` pada dashboard Midtrans. Redirect setelah pembayaran bukan bukti transaksi berhasil: status pembayaran diperbarui hanya sesudah callback Midtrans tervalidasi.
 
-Nomor Virtual Account ditentukan oleh kanal pembayaran yang dipilih pada Midtrans Snap. Aplikasi tidak membuat nomor VA lokal; bila nomor VA belum dikembalikan dan tersimpan pada `virtual_account.nomor_va`, email pendaftaran akan mengarahkan pendaftar ke instruksi pembayaran.
+Nomor Virtual Account ditentukan oleh kanal pembayaran yang dipilih pada Midtrans Snap. Aplikasi tidak membuat nomor VA lokal; bila nomor VA belum dikembalikan dan tersimpan pada `virtual_account.nomor_va`, pendaftar diarahkan ke instruksi pembayaran pada halaman Status & Pembayaran.
 
-## Notifikasi email otomatis
+## Notifikasi pengingat pelunasan (dalam aplikasi)
 
-Atur host, port, enkripsi, akun SMTP, `email.fromEmail`, dan `email.fromName` di `.env` memakai nilai resmi administrator SMTP. Jalankan `php spark migrate` untuk menambah kolom pelacakan email. Untuk pengingat H-7/H-3/H-1, jadwalkan `php spark notifikasi:proses-pengingat` sekali sehari. Email uji ke alamat pribadi menggunakan pendaftar/transaksi nyata tersedia melalui:
+Notifikasi tidak lagi dikirim lewat email. Mahasantri melihat ikon lonceng di header (dengan lencana jumlah belum dibaca) dan halaman `/mahasantri/notifikasi`. Pengingat pelunasan dibuat otomatis untuk pendaftar berstatus **Slot Tentatif** pada tahap **H-7, H-3, H-1, dan H-0** terhadap `periode_pendaftaran.tgl_tenggat_pelunasan`. Pengingat dibuat saat Mahasantri membuka portal sehingga **tidak memerlukan cron/scheduler**. Jalankan `php spark migrate` untuk membuat tabel `notifikasi_pengingat`.
 
-```bash
-php spark email:test alamat-anda@example.com ID_PENDAFTARAN pendaftaran
-```
-
-Gunakan skenario `pembayaran-dp`, `pembayaran-cicilan`, `pelunasan`, `pengingat-7`, `pengingat-3`, `pengingat-1`, atau `pembatalan` untuk template lain. Skenario yang membutuhkan pembayaran atau pembatalan hanya dapat dijalankan bila data tersebut memang tercatat di database; perintah tidak membuat transaksi uji.
+Email SMTP (`email.*` di `.env`) kini hanya dipakai untuk tautan atur ulang kata sandi.
 
 ## Penyesuaian kapasitas gedung
 

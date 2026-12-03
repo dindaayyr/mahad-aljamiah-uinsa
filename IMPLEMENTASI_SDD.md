@@ -50,18 +50,13 @@ Pemeriksaan lokal: migration sampai versi `000009` sukses; flow transaksi MySQL 
 - Transaksi Midtrans belum dapat diuji end-to-end sampai `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan URL callback HTTPS publik terdaftar/diisi pada merchant sandbox.
 - Status pembayaran diputuskan dari callback Midtrans yang signature-nya valid dan cocok dengan transaksi tersimpan. Redirect pengguna bukan bukti pembayaran.
 - Kolom gateway lama tetap dipertahankan sebagai histori database; Midtrans tetap menjadi integrasi pembayaran yang berjalan.
-- Email membutuhkan konfigurasi SMTP institusi agar notifikasi benar-benar terkirim.
-- Pengingat terjadwal H-7/H-3/H-1 memerlukan scheduler/cron server; belum dapat berjalan otomatis hanya dengan kunjungan halaman.
+- Email hanya dipakai untuk tautan atur ulang kata sandi dan membutuhkan konfigurasi SMTP institusi.
 
-## Notifikasi email otomatis
+## Notifikasi pengingat pelunasan (dalam aplikasi)
 
-- Email pendaftaran, pembayaran tervalidasi, pelunasan, pembatalan otomatis, dan pengingat menggunakan template HTML responsif berwarna hijau, putih, dan aksen kuning.
-- Konfirmasi pembayaran hanya dipicu sesudah callback Midtrans diverifikasi dan transaksi berstatus `TERVERIFIKASI`. Kunci idempotensi pada `notifikasi_email` mencegah email callback duplikat, termasuk email khusus pelunasan.
-- Riwayat mencatat penerima, jenis notifikasi, nomor pendaftaran, status, waktu kirim, dan pesan gagal. Kredensial SMTP tidak disimpan dalam riwayat/log.
-- Konfigurasikan `email.protocol`, `email.fromEmail`, `email.fromName`, `email.SMTPHost`, `email.SMTPUser`, `email.SMTPPass`, `email.SMTPPort`, `email.SMTPCrypto`, dan `email.SMTPTimeout` pada `.env`. Salin contoh nama variabel dari `.env.example`; isi host, pengguna, kata sandi, dan alamat pengirim resmi dari administrator SMTP.
-- Jalankan migration baru dengan `php spark migrate`.
-- Jadwalkan `php spark notifikasi:proses-pengingat` sekali sehari pada zona waktu `Asia/Jakarta`. Contoh cron Linux: `0 8 * * * cd /path/ke/mahad-uinsa && php spark notifikasi:proses-pengingat`. Pada hosting Windows/XAMPP, buat task harian di Task Scheduler yang menjalankan `php.exe` dengan argumen `spark notifikasi:proses-pengingat` dan direktori kerja project.
-- Uji email pribadi tanpa transaksi buatan: `php spark email:test alamat-anda@example.com ID_PENDAFTARAN skenario`. Skenario: `pendaftaran`, `pembayaran-dp`, `pembayaran-cicilan`, `pelunasan`, `pengingat-7`, `pengingat-3`, `pengingat-1`, dan `pembatalan`. Skenario pembayaran/pembatalan hanya dapat memakai data/transaksi yang benar-benar telah tercatat; uji pengingat perlu pendaftar `SLOT_TENTATIF`. Email uji diberi penanda dan tidak mengubah data.
-- Uji kegagalan SMTP di lingkungan development dengan host SMTP yang tidak dapat dijangkau, kirim email uji ke alamat sendiri, lalu pastikan riwayat berstatus `GAGAL` dan memiliki `pesan_error`; pulihkan konfigurasi SMTP setelahnya. Uji callback duplikat hanya pada transaksi sandbox yang sah dengan mengirim ulang callback valid yang sama dan memastikan satu kunci notifikasi tetap tercatat untuk transaksi tersebut.
-- Proyek saat ini menyimpan nomor VA nullable saat pembuatan transaksi Midtrans, bukan saat pendaftaran. Karena Midtrans Snap belum menyediakan nomor VA BTN sebelum transaksi pembayaran dimulai, email pendaftaran menyebut VA belum diterbitkan dan mengarahkan pendaftar ke instruksi pembayaran; aplikasi tidak mengarang nomor VA. Nomor baru dapat disertakan jika integrasi mengembalikannya dan menyimpannya pada `virtual_account.nomor_va`.
-
+- Fitur notifikasi email (pendaftaran, pembayaran tervalidasi, pelunasan, pembatalan, pengingat) beserta command `notifikasi:proses-pengingat` dan `email:test` telah dihapus. Satu-satunya email yang tersisa adalah tautan atur ulang kata sandi (`ResetPasswordMailer`), sesuai SDD ID 1.7.
+- Pengganti: ikon lonceng pada header Mahasantri dan halaman `/mahasantri/notifikasi`. Tabel baru `notifikasi_pengingat` (migration `2026-12-03-000012`) menyimpan satu pengingat per pendaftaran per tahap (kunci unik `id_pendaftaran, jenis, tahap`).
+- Tahap pengingat: H-7 (4–7 hari sebelum tenggat), H-3 (2–3 hari), H-1 (1 hari), dan H-0 (hari tenggat), dihitung dari `periode_pendaftaran.tgl_tenggat_pelunasan` pada zona `Asia/Jakarta`. Hanya berlaku untuk `SLOT_TENTATIF` non-simulasi; setelah lunas atau dibatalkan, pengingat lama ditandai tidak berlaku dan tidak dihitung pada lencana.
+- Pengingat dibuat saat Mahasantri membuka portal (`NotifikasiService::sinkronkanPengingat`), sehingga tidak memerlukan cron/scheduler. Sisa tagihan pada halaman dihitung langsung dari pembayaran `TERVERIFIKASI`.
+- Tabel `notifikasi_email` dan kolom pelacakan dari migration `000011` dibiarkan di database sebagai histori; tidak lagi ditulis oleh aplikasi.
+- Jalankan `php spark migrate` untuk membuat tabel baru.

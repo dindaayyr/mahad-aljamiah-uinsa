@@ -26,7 +26,6 @@ class KuotaService
     protected VirtualAccountModel $vaModel;
     protected PembatalanModel $pembatalanModel;
     protected AuditService $audit;
-    protected EmailNotifikasiService $emailNotifikasi;
 
     public function __construct()
     {
@@ -36,7 +35,6 @@ class KuotaService
         $this->vaModel          = new VirtualAccountModel();
         $this->pembatalanModel  = new PembatalanModel();
         $this->audit            = new AuditService();
-        $this->emailNotifikasi  = new EmailNotifikasiService();
     }
 
     /**
@@ -224,15 +222,6 @@ class KuotaService
             ['status_pendaftaran' => 'DIBATALKAN', 'nominal_hangus' => $totalDibayar],
             null
         );
-
-        try {
-            $this->emailNotifikasi->kirimPembatalan($idPendaftaran);
-        } catch (\Throwable $exception) {
-            log_message('error', 'Email pembatalan otomatis gagal diproses untuk ID pendaftaran {id}: {reason}', [
-                'id' => $idPendaftaran,
-                'reason' => $exception->getMessage(),
-            ]);
-        }
 
         return true;
     }

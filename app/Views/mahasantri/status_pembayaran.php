@@ -78,7 +78,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
         ? 'LUNAS'
         : ((string) ($riwayatBayar[0]['status_pembayaran'] ?? 'MENUNGGU PEMBAYARAN'));
     $stageStatus = static function (string $type) use ($transaksiTahap): string {
-        return $transaksiTahap[$type] ?? 'BELUM DIMULAI';
+        return $transaksiTahap[$type] ?? 'MENUNGGU PEMBAYARAN';
     };
     ?>
     <?php if ($bisaPilihSkema): ?>

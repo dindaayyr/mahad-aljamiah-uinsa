@@ -24,6 +24,7 @@
             <nav class="nav-links">
                 <a href="<?= base_url('/') ?>">Beranda</a>
                 <a href="<?= base_url('/mahasantri/status') ?>" class="active">Status & Pembayaran</a>
+                <a href="<?= base_url('/mahasantri/notifikasi') ?>">Notifikasi<?php helper('notifikasi'); $n = jumlah_notifikasi_belum_dibaca(); echo $n > 0 ? ' (' . $n . ')' : ''; ?></a>
             </nav>
 
             <div class="nav-actions user-box">

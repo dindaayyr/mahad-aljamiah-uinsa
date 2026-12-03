@@ -6,9 +6,10 @@
     <title><?= esc($title ?? 'SIM Pendaftaran & Pembayaran Mahasantri') ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/theme.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/css/layout.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/notifikasi.css') ?>">
 </head>
 <body>
     <?php
@@ -40,6 +41,15 @@
 
             <div class="public-actions">
                 <?php if ($isLoggedIn): ?>
+                    <?php if ($peran === 'MAHASANTRI'): ?>
+                        <?php helper('notifikasi'); $jumlahNotif = jumlah_notifikasi_belum_dibaca(); ?>
+                        <a href="<?= site_url('mahasantri/notifikasi') ?>" class="notif-bell" aria-label="Notifikasi<?= $jumlahNotif > 0 ? ' (' . $jumlahNotif . ' belum dibaca)' : '' ?>" title="Notifikasi">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            <?php if ($jumlahNotif > 0): ?>
+                                <span class="notif-badge"><?= $jumlahNotif > 9 ? '9+' : $jumlahNotif ?></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endif; ?>
                     <span class="badge badge-success"><?= esc($namaUser) ?></span>
                     <?php if ($peran === 'PENGURUS'): ?>
                         <a href="<?= site_url('pengurus/dashboard') ?>" class="btn btn-outline">Dashboard</a>

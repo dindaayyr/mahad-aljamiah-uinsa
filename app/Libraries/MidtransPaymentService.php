@@ -299,9 +299,6 @@ class MidtransPaymentService
         if ($signatureValid && $eventKey !== '') {
             $existing = $this->callbackModel->where('provider_event_id', $eventKey)->first();
             if ($existing && in_array($existing['status_proses'], ['BERHASIL', 'DITOLAK'], true)) {
-                if ($existing['status_proses'] === 'BERHASIL' && $orderId !== '') {
-                    $this->notifyVerifiedPaymentForOrder($orderId);
-                }
                 return ['ok' => (string) $existing['status_proses'] === 'BERHASIL', 'duplicate' => true];
             }
             if ($existing) {
@@ -439,7 +436,6 @@ class MidtransPaymentService
                 'status_proses' => 'BERHASIL',
                 'keterangan' => 'Callback duplikat; transaksi telah diverifikasi sebelumnya.',
             ]);
-            $this->notifyVerifiedPayment((int) $transaction['id_pembayaran']);
             return ['ok' => true, 'duplicate' => true, 'message' => 'Transaksi ini telah terverifikasi sebelumnya.'];
         }
 
@@ -527,33 +523,7 @@ class MidtransPaymentService
             return ['ok' => false, 'retryable' => true, 'message' => 'Gagal menyimpan transaksi terverifikasi.'];
         }
 
-        $this->notifyVerifiedPayment((int) $transaction['id_pembayaran']);
         return ['ok' => true, 'status_pendaftaran' => $newStatus, 'message' => 'Pembayaran Midtrans terverifikasi.'];
-    }
-
-    private function notifyVerifiedPaymentForOrder(string $orderId): void
-    {
-        $payment = $this->paymentModel
-            ->where('referensi_transaksi', $orderId)
-            ->where('gateway_provider', 'MIDTRANS')
-            ->where('status_pembayaran', 'TERVERIFIKASI')
-            ->first();
-
-        if ($payment) {
-            $this->notifyVerifiedPayment((int) $payment['id_pembayaran']);
-        }
-    }
-
-    private function notifyVerifiedPayment(int $paymentId): void
-    {
-        try {
-            (new EmailNotifikasiService())->kirimKonfirmasiPembayaran($paymentId);
-        } catch (\Throwable $exception) {
-            log_message('error', 'Email konfirmasi pembayaran gagal diproses untuk ID pembayaran {id}: {reason}', [
-                'id' => $paymentId,
-                'reason' => $exception->getMessage(),
-            ]);
-        }
     }
 
     /* ───────────────────────── HELPERS ───────────────────────── */

@@ -109,7 +109,7 @@ $stepsMeta = [
                         <div class="form-group">
                             <label class="form-label" for="email">Email aktif *</label>
                             <input type="email" id="email" name="email" value="<?= esc((string) ($d['email'] ?? '')) ?>" placeholder="nama@email.com" required class="form-control">
-                            <div class="form-hint">Kode VA dan notifikasi dikirim ke email ini. Pastikan email sudah benar.</div>
+                            <div class="form-hint">Email ini dipakai untuk masuk ke portal. Pastikan email sudah benar.</div>
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="password">Kata sandi *</label>

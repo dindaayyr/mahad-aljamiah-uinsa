@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Libraries\AuditService;
 use App\Libraries\KuotaService;
-use App\Libraries\NotifikasiService;
 use App\Libraries\PembayaranService;
 use App\Models\BerkasPendaftaranModel;
 use App\Models\DataOrangTuaModel;
@@ -21,7 +20,6 @@ class MahasantriPortal extends BaseController
     protected KuotaService $kuotaService;
     protected PembayaranService $pembayaranService;
     protected AuditService $audit;
-    protected NotifikasiService $notif;
     protected MahasantriModel $mahasantriModel;
     protected PendaftaranModel $pendaftaranModel;
     protected PeriodePendaftaranModel $periodeModel;
@@ -37,7 +35,6 @@ class MahasantriPortal extends BaseController
         $this->kuotaService     = new KuotaService();
         $this->pembayaranService = new PembayaranService();
         $this->audit            = new AuditService();
-        $this->notif            = new NotifikasiService();
         $this->mahasantriModel  = new MahasantriModel();
         $this->pendaftaranModel = new PendaftaranModel();
         $this->periodeModel     = new PeriodePendaftaranModel();
@@ -282,18 +279,6 @@ class MahasantriPortal extends BaseController
             ['status_pendaftaran' => 'DIBATALKAN', 'total_dibayar' => $totalDibayar, 'nominal_hangus' => $totalDibayar],
             $idPengguna > 0 ? $idPengguna : null
         );
-
-        $emailUser = (string) session()->get('email');
-        if ($emailUser !== '') {
-            $this->notif->kirim(
-                $emailUser,
-                'Konfirmasi Pembatalan Pendaftaran Ma\'had - ' . $pendaftaran['nomor_registrasi'],
-                "Assalamu'alaikum {$data['mahasantri']['nama_lengkap']},\n\nPendaftaran Anda dengan nomor registrasi {$pendaftaran['nomor_registrasi']} telah dibatalkan.\nAlasan: {$alasanFinal}\nVirtual Account BTN telah dinonaktifkan dan dana yang telah masuk bersifat non-refundable.",
-                'PEMBATALAN_MANDIRI',
-                $idPengguna > 0 ? $idPengguna : null,
-                $idPendaftaran
-            );
-        }
 
         return redirect()->to('mahasantri/status')
             ->with('success', 'Pendaftaran telah dibatalkan. Virtual Account dinonaktifkan dan dana yang sudah masuk bersifat non-refundable.');

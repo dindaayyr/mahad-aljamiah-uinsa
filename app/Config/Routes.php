@@ -39,6 +39,9 @@ $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']]
     $routes->get('instruksi-va', 'MahasantriPortal::instruksiVa');
     $routes->get('dokumen/(:segment)', 'MahasantriPortal::unduhDokumen/$1');
     $routes->post('batalkan', 'MahasantriPortal::batalkan');
+    $routes->get('notifikasi', 'NotifikasiController::index');
+    $routes->get('notifikasi/buka/(:num)', 'NotifikasiController::buka/$1');
+    $routes->post('notifikasi/baca-semua', 'NotifikasiController::bacaSemua');
 });
 
 // Panel Pengurus

@@ -3,7 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditService;
-use App\Libraries\NotifikasiService;
+use App\Libraries\ResetPasswordMailer;
 use App\Models\MahasantriModel;
 use App\Models\PenggunaModel;
 use App\Models\PengurusModel;
@@ -16,7 +16,7 @@ class Auth extends BaseController
     protected PengurusModel $pengurusModel;
     protected TokenResetPasswordModel $tokenModel;
     protected AuditService $audit;
-    protected NotifikasiService $notif;
+    protected ResetPasswordMailer $mailer;
 
     public function __construct()
     {
@@ -25,7 +25,7 @@ class Auth extends BaseController
         $this->pengurusModel   = new PengurusModel();
         $this->tokenModel      = new TokenResetPasswordModel();
         $this->audit           = new AuditService();
-        $this->notif           = new NotifikasiService();
+        $this->mailer          = new ResetPasswordMailer();
     }
 
     public function login()
@@ -160,13 +160,7 @@ class Auth extends BaseController
             ]);
 
             $resetUrl = site_url('atur-ulang-kata-sandi/' . $rawToken);
-            $this->notif->kirim(
-                $email,
-                'Tautan Atur Ulang Kata Sandi - Ma\'had Al-Jami\'ah UINSA',
-                "Assalamu'alaikum,\n\nGunakan tautan berikut untuk mengatur ulang kata sandi akun Anda (berlaku 1 jam):\n{$resetUrl}\n\nJika Anda tidak meminta pengaturan ulang ini, abaikan pesan ini.",
-                'RESET_PASSWORD',
-                (int) $user['id_pengguna']
-            );
+            $this->mailer->kirimTautan($email, $resetUrl);
         }
 
         session()->setFlashdata('reset_sent_email', $email);

@@ -1,0 +1,91 @@
+/* Notifikasi: lonceng header + halaman daftar pengingat */
+:root { --notif-display: 'Fraunces', Georgia, 'Times New Roman', serif; }
+
+/* ---------- Lonceng ---------- */
+.notif-bell {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; border-radius: 12px;
+    border: 1px solid var(--mahad-border-strong); background: var(--mahad-surface);
+    color: var(--mahad-text); transition: background .18s, color .18s, border-color .18s;
+}
+.notif-bell:hover { background: var(--mahad-primary-soft); border-color: var(--mahad-primary); color: var(--mahad-primary); text-decoration: none; }
+.notif-bell:focus-visible { outline: 2px solid var(--mahad-primary); outline-offset: 2px; }
+.notif-badge {
+    position: absolute; top: -7px; right: -7px; box-sizing: border-box;
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+    background: var(--mahad-danger); color: #fff;
+    font: 700 11px/20px var(--mahad-font-sans); text-align: center; letter-spacing: 0;
+    font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--mahad-surface);
+}
+
+/* ---------- Kepala halaman ---------- */
+.notif-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.notif-head h1 { margin: 0 0 6px; font: 600 clamp(32px, 4vw, 42px)/1.1 var(--notif-display); letter-spacing: -.015em; }
+.notif-head p { margin: 0; max-width: 58ch; color: var(--mahad-muted); }
+.notif-unread { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--mahad-primary); }
+.notif-unread::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mahad-danger); }
+.notif-unread.is-clear::before { background: var(--mahad-accent); }
+
+/* ---------- Tata letak dua kolom ---------- */
+.notif-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; }
+.notif-aside { position: sticky; top: 92px; display: grid; gap: 14px; }
+
+/* ---------- Kartu tenggat ---------- */
+.notif-deadline { background: var(--mahad-primary); color: #fff; border-radius: 20px; padding: 28px; }
+.notif-deadline .nd-label { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.72); }
+.notif-deadline .nd-count { display: flex; align-items: baseline; gap: 10px; margin-bottom: 22px; }
+.notif-deadline .nd-num { font: 600 88px/.85 var(--notif-display); letter-spacing: -.03em; }
+.notif-deadline .nd-word { font: 600 44px/1 var(--notif-display); letter-spacing: -.02em; }
+.notif-deadline .nd-unit { font-size: 18px; font-weight: 600; }
+.notif-deadline dl { margin: 0 0 22px; }
+.notif-deadline .nd-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.18); }
+.notif-deadline dt { font-size: 13px; color: rgba(255,255,255,.72); }
+.notif-deadline dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.notif-deadline .nd-cta {
+    display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 12px;
+    background: var(--mahad-highlight); color: var(--mahad-primary); font-weight: 700; text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+}
+.notif-deadline .nd-cta:hover { text-decoration: none; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+.notif-deadline .nd-cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.notif-next { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--mahad-info-soft); color: var(--mahad-info); font-size: 13px; }
+
+/* ---------- Linimasa pengingat ---------- */
+.notif-feed { list-style: none; margin: 0; padding: 0 0 0 30px; position: relative; }
+.notif-feed::before { content: ""; position: absolute; left: 7px; top: 14px; bottom: 14px; width: 2px; background: var(--mahad-border); }
+.notif-item { position: relative; margin: 0 0 16px; }
+.notif-item::before {
+    content: ""; position: absolute; left: -30px; top: 26px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--lv); box-shadow: 0 0 0 4px var(--mahad-bg);
+}
+.lv-info { --lv: #0284c7; } .lv-warning { --lv: #d97706; } .lv-danger { --lv: #dc2626; } .lv-neutral { --lv: #94a3b8; }
+
+.notif-card {
+    --lv-soft: color-mix(in srgb, var(--lv) 12%, var(--mahad-surface));
+    --lv-ink: color-mix(in srgb, var(--lv) 70%, var(--mahad-text));
+    background: var(--mahad-surface); border: 1px solid var(--mahad-border); border-radius: 16px; padding: 22px 24px;
+}
+.is-unread .notif-card { border-color: color-mix(in srgb, var(--lv) 45%, var(--mahad-border)); box-shadow: 0 6px 20px color-mix(in srgb, var(--lv) 10%, transparent); }
+.is-inactive .notif-card { opacity: .7; }
+.notif-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notif-stage { padding: 3px 10px; border-radius: 8px; background: var(--lv-soft); color: var(--lv-ink); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.notif-time { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mahad-muted); }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mahad-danger); }
+.notif-card h3 { margin: 14px 0 6px; font-size: 18px; font-weight: 700; letter-spacing: -.005em; }
+.notif-card .notif-text { margin: 0; max-width: 68ch; line-height: 1.65; }
+.notif-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 24px; margin: 18px 0 0; padding-top: 16px; border-top: 1px dashed var(--mahad-border-strong); }
+.notif-facts dt { font-size: 12px; color: var(--mahad-muted); }
+.notif-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.notif-card .notif-note { margin: 14px 0 0; font-size: 13px; color: var(--mahad-muted); }
+.notif-card .notif-actions { margin-top: 18px; }
+.notif-empty { text-align: center; padding: 48px 24px; }
+
+@media (max-width: 900px) {
+    .notif-layout { grid-template-columns: 1fr; gap: 24px; }
+    .notif-aside { position: static; order: -1; }
+    .notif-head { flex-direction: column; align-items: flex-start; }
+    .notif-deadline { padding: 22px; }
+    .notif-deadline .nd-num { font-size: 68px; }
+    .notif-card { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .notif-deadline .nd-cta, .notif-bell { transition: none; } }
