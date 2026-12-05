@@ -124,6 +124,83 @@ class NotifikasiService
      */
     public function hitungBelumDibaca(int $idPengguna): int
     {
+        $jumlah = $this->hitungPengingatBelumDibaca($idPengguna);
+        try {
+            $jumlah += (int) $this->db->table('notifikasi_sistem')
+                ->where('id_pengguna', $idPengguna)
+                ->where('sudah_dibaca', 0)
+                ->countAllResults();
+        } catch (\Throwable $e) {
+            // Tabel notifikasi_sistem belum ada (migration belum dijalankan): abaikan.
+        }
+
+        return $jumlah;
+    }
+
+    /**
+     * Mencatat notifikasi sistem (pembayaran diterima, lunas, dibatalkan otomatis).
+     * Idempoten per (pendaftaran, jenis, kunci) dan tidak pernah melempar error ke pemanggil.
+     */
+    public function catat(int $idPendaftaran, string $jenis, string $kunci, string $judul, string $pesan, string $level = 'info'): void
+    {
+        try {
+            $row = $this->db->table('pendaftaran p')
+                ->select('m.id_pengguna')
+                ->join('mahasantri m', 'm.id_mahasantri = p.id_mahasantri')
+                ->where('p.id_pendaftaran', $idPendaftaran)
+                ->get()
+                ->getRowArray();
+            if (! $row) {
+                return;
+            }
+
+            $this->db->table('notifikasi_sistem')->ignore(true)->insert([
+                'id_pengguna'    => (int) $row['id_pengguna'],
+                'id_pendaftaran' => $idPendaftaran,
+                'jenis'          => $jenis,
+                'kunci'          => substr($kunci, 0, 64),
+                'judul'          => $judul,
+                'pesan'          => substr($pesan, 0, 255),
+                'level'          => $level,
+                'sudah_dibaca'   => 0,
+                'waktu_dibuat'   => \App\Libraries\Waktu::stempel(),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Gagal mencatat notifikasi {jenis}: {reason}', ['jenis' => $jenis, 'reason' => $e->getMessage()]);
+        }
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function daftarSistem(int $idPengguna): array
+    {
+        try {
+            return $this->db->table('notifikasi_sistem')
+                ->where('id_pengguna', $idPengguna)
+                ->orderBy('id_notifikasi', 'DESC')
+                ->limit(50)
+                ->get()
+                ->getResultArray();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public function tandaiSistemDibaca(int $idPengguna, int $idNotifikasi): bool
+    {
+        $this->db->table('notifikasi_sistem')
+            ->where('id_notifikasi', $idNotifikasi)
+            ->where('id_pengguna', $idPengguna)
+            ->where('sudah_dibaca', 0)
+            ->update(['sudah_dibaca' => 1, 'waktu_dibaca' => \App\Libraries\Waktu::stempel()]);
+
+        return $this->db->table('notifikasi_sistem')
+            ->where('id_notifikasi', $idNotifikasi)
+            ->where('id_pengguna', $idPengguna)
+            ->countAllResults() > 0;
+    }
+
+    private function hitungPengingatBelumDibaca(int $idPengguna): int
+    {
         return (int) $this->db->table('notifikasi_pengingat n')
             ->join('pendaftaran p', 'p.id_pendaftaran = n.id_pendaftaran')
             ->where('n.id_pengguna', $idPengguna)
@@ -177,8 +254,19 @@ class NotifikasiService
             ->where('id_pengguna', $idPengguna)
             ->where('sudah_dibaca', 0)
             ->update(['sudah_dibaca' => 1, 'waktu_dibaca' => date('Y-m-d H:i:s')]);
+        $jumlah = $this->db->affectedRows();
 
-        return $this->db->affectedRows();
+        try {
+            $this->db->table('notifikasi_sistem')
+                ->where('id_pengguna', $idPengguna)
+                ->where('sudah_dibaca', 0)
+                ->update(['sudah_dibaca' => 1, 'waktu_dibaca' => date('Y-m-d H:i:s')]);
+            $jumlah += $this->db->affectedRows();
+        } catch (\Throwable $e) {
+            // abaikan bila tabel belum ada
+        }
+
+        return $jumlah;
     }
 
     /**

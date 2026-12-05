@@ -187,8 +187,15 @@ class MahasantriPortal extends BaseController
             ? $alasanInput
             : 'Dibatalkan secara mandiri oleh calon mahasantri melalui portal';
 
-        $now = date('Y-m-d H:i:s');
+        $now = \App\Libraries\Waktu::stempel();
         $idPengguna = (int) session()->get('id_pengguna');
+
+        // Waktu peringatan pertama = saat halaman dengan peringatan risiko dimuat (dikirim form); dibatasi <= sekarang.
+        $peringatanInput = trim((string) $this->request->getPost('waktu_peringatan_1'));
+        $dtPeringatan = \DateTime::createFromFormat('Y-m-d H:i:s', $peringatanInput);
+        $waktuPeringatan = ($dtPeringatan && $dtPeringatan->format('Y-m-d H:i:s') === $peringatanInput && $peringatanInput <= $now)
+            ? $peringatanInput
+            : $now;
 
         $db = \Config\Database::connect();
         $db->transStart();
@@ -249,7 +256,7 @@ class MahasantriPortal extends BaseController
             'id_pengguna'            => $idPengguna > 0 ? $idPengguna : null,
             'pemicu'                 => 'MAHASANTRI',
             'alasan'                 => $alasanFinal,
-            'waktu_peringatan_1'     => $now,
+            'waktu_peringatan_1'     => $waktuPeringatan,
             'waktu_konfirmasi_final' => $now,
             'waktu_pembatalan'       => $now,
             'total_dibayar'          => $totalDibayar,
@@ -280,7 +287,7 @@ class MahasantriPortal extends BaseController
             $idPengguna > 0 ? $idPengguna : null
         );
 
-        return redirect()->to('mahasantri/status')
+        return redirect()->to('mahasantri/hasil-pembatalan')
             ->with('success', 'Pendaftaran telah dibatalkan. Virtual Account dinonaktifkan dan dana yang sudah masuk bersifat non-refundable.');
     }
 }

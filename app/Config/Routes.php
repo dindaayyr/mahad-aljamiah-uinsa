@@ -12,7 +12,7 @@ $routes->get('login', 'Auth::login');
 $routes->post('login', 'Auth::attemptLogin');
 $routes->get('logout', 'Auth::logout');
 $routes->get('lupa-password', 'Auth::lupaPassword');
-$routes->post('lupa-password', 'Auth::kirimTautanReset');
+$routes->post('lupa-password', 'Auth::verifikasiIdentitas');
 $routes->get('atur-ulang-kata-sandi/(:segment)', 'Auth::formResetPassword/$1');
 $routes->post('atur-ulang-kata-sandi/(:segment)', 'Auth::prosesResetPassword/$1');
 $routes->get('akses-ditolak', 'Auth::aksesDitolak');
@@ -42,7 +42,9 @@ $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']]
     $routes->post('batalkan', 'MahasantriPortal::batalkan');
     $routes->post('daftar-ulang', 'PortalMahasantriController::daftarUlang');
     $routes->get('notifikasi', 'NotifikasiController::index');
-    $routes->get('notifikasi/buka/(:num)', 'NotifikasiController::buka/$1');
+    $routes->post('notifikasi/buka/(:num)', 'NotifikasiController::buka/$1');
+    $routes->post('notifikasi/baca/(:num)', 'NotifikasiController::bacaSistem/$1');
+    $routes->get('hasil-pembatalan', 'PortalMahasantriController::hasilPembatalan');
     $routes->post('notifikasi/baca-semua', 'NotifikasiController::bacaSemua');
 });
 

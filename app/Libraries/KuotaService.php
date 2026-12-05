@@ -107,6 +107,18 @@ class KuotaService
     public function sinkronkanPeriodeBerakhir(): int
     {
         $today = $this->tanggalHariIni();
+
+        // Pembayaran lunas yang baru masuk SETELAH periode ditutup (mis. VA 24 jam dari
+        // pendaftaran di hari terakhir) tidak boleh macet di LUNAS: pengesahan Mukim Resmi
+        // hanya berjalan satu kali saat periode ditutup, sehingga disusulkan di sini.
+        $this->db->query(
+            'UPDATE ' . $this->db->prefixTable('pendaftaran') . ' p '
+            . 'JOIN ' . $this->db->prefixTable('periode_pendaftaran') . ' pr ON pr.id_periode = p.id_periode '
+            . "SET p.status_pendaftaran = 'MUKIM_RESMI', p.waktu_mukim_resmi = ? "
+            . "WHERE p.status_pendaftaran = 'LUNAS' AND pr.status_periode = 'DITUTUP'",
+            [\App\Libraries\Waktu::stempel()]
+        );
+
         $expired = $this->periodeModel
             ->where('status_periode !=', 'DITUTUP')
             ->where('tgl_tutup <', $today)
@@ -221,6 +233,18 @@ class KuotaService
             ['status_pendaftaran' => $statusYangDibatalkan],
             ['status_pendaftaran' => 'DIBATALKAN', 'nominal_hangus' => $totalDibayar],
             null
+        );
+
+        $pesanBatal = $pemicu === 'SISTEM_24JAM'
+            ? 'Pembayaran pertama tidak masuk dalam 24 jam sejak mendaftar. Anda masih dapat Daftar Ulang satu kali dari halaman Status & Pembayaran selama periode masih dibuka.'
+            : 'Tagihan belum lunas hingga tenggat H-3 sebelum gelombang ditutup. Pendaftaran dibatalkan dan dana yang sudah masuk bersifat non-refundable.';
+        (new NotifikasiService())->catat(
+            $idPendaftaran,
+            'DIBATALKAN_OTOMATIS',
+            $pemicu . '-' . preg_replace('/\D/', '', $now),
+            'Pendaftaran Dibatalkan Otomatis',
+            $pesanBatal,
+            'danger'
         );
 
         return true;

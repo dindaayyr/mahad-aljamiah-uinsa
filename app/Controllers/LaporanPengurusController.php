@@ -191,7 +191,29 @@ class LaporanPengurusController extends BaseController
         $dataLaporan = $this->susunDataLaporan($periodeId);
         $fmt = strtolower(trim($format));
 
-        if ($fmt === 'excel' || $fmt === 'csv') {
+        $kembali = 'pengurus/laporan?periode_id=' . $periodeId;
+
+        if ($fmt === 'excel' || $fmt === 'xlsx') {
+            if (! \App\Libraries\LaporanExportService::xlsxTersedia()) {
+                return redirect()->to($kembali)->with('error', 'Pustaka Excel belum terpasang. Jalankan di folder project: composer require phpoffice/phpspreadsheet');
+            }
+            $xlsx = $this->exportService->buatXlsxLaporan($judulPeriode, $dataLaporan['rows'], $dataLaporan['ringkasan']);
+            return $this->response
+                ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                ->download('Laporan_Penerimaan_Mahad_UINSA_' . date('Ymd_His') . '.xlsx', $xlsx);
+        }
+
+        if ($fmt === 'pdf') {
+            if (! \App\Libraries\LaporanExportService::pdfTersedia()) {
+                return redirect()->to($kembali)->with('error', 'Pustaka PDF belum terpasang. Jalankan di folder project: composer require dompdf/dompdf');
+            }
+            $pdf = $this->exportService->buatPdfLaporan($judulPeriode, $dataLaporan['rows'], $dataLaporan['ringkasan']);
+            return $this->response
+                ->setHeader('Content-Type', 'application/pdf')
+                ->download('Laporan_Penerimaan_Mahad_UINSA_' . date('Ymd_His') . '.pdf', $pdf);
+        }
+
+        if ($fmt === 'csv') {
             $csv = $this->exportService->buatCsvLaporan($judulPeriode, $dataLaporan['rows'], $dataLaporan['ringkasan']);
             return $this->response
                 ->setHeader('Content-Type', 'text/csv; charset=UTF-8')

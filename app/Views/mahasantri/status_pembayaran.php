@@ -187,6 +187,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
                 <div class="alert-box alert-danger mt-16">
                     <strong>Pendaftaran Dibatalkan (<?= esc((string) $pembatalan['pemicu']) ?>)</strong>
                     <p>Waktu: <?= esc((string) $pembatalan['waktu_pembatalan']) ?> • Dana hangus (non-refundable): Rp <?= number_format((float) $pembatalan['nominal_hangus'], 0, ',', '.') ?></p>
+                    <p><a href="<?= site_url('mahasantri/hasil-pembatalan') ?>">Lihat rincian pembatalan</a></p>
                     <?php if (! empty($bisaDaftarUlang)): ?>
                         <p class="muted-sm">Anda belum melakukan pembayaran, sehingga masih boleh mendaftar ulang satu kali tanpa mengisi formulir lagi.</p>
                         <form action="<?= site_url('mahasantri/daftar-ulang') ?>" method="post">
@@ -286,7 +287,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
 
             <form id="cancelStep2Form" action="<?= base_url('/mahasantri/batalkan') ?>" method="post" style="display:none;">
     <?= csrf_field() ?>
-    <input type="hidden" id="waktuPeringatan1" name="waktu_peringatan_1" value="">
+    <input type="hidden" id="waktuPeringatan1" name="waktu_peringatan_1" value="<?= esc(\App\Libraries\Waktu::stempel(), 'attr') ?>">
     <span class="badge-status st-danger mb-8">Peringatan 2 dari 2 — Konfirmasi Final</span>
 
     <div class="form-group">

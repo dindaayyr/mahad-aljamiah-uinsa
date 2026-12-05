@@ -73,17 +73,26 @@ class MidtransPaymentService
             return ['ok' => false, 'message' => 'Pilih skema pembayaran terlebih dahulu atau tidak ada sisa tagihan.'];
         }
 
-        $expectedAmount = $registration['status_pendaftaran'] === 'SLOT_TENTATIF'
-            ? 3000000.0
-            : ($scheme === 'ANGSUR_2_KALI' ? 5000000.0 : 8000000.0);
-        if ((float) $summary['nominal_tagihan'] !== $expectedAmount) {
-            $this->db->transRollback();
-            return ['ok' => false, 'message' => 'Nominal tagihan tidak sesuai dengan tahap pembayaran SDD. Hubungi Pengurus.'];
-        }
+        // Nominal berasal dari ringkasan tagihan (total_tagihan dan DP minimal periode), bukan angka tetap,
+        // supaya perubahan biaya di Pengaturan Periode tidak membuat pembayaran selalu ditolak.
+        $expectedAmount = (float) $summary['nominal_tagihan'];
 
         $deadline = $registration['status_pendaftaran'] === 'SLOT_TENTATIF'
             ? (! empty($registration['tgl_tenggat_pelunasan']) ? strtotime($registration['tgl_tenggat_pelunasan'] . ' 23:59:59') : null)
             : (! empty($registration['batas_pembayaran_pertama']) ? strtotime($registration['batas_pembayaran_pertama']) : null);
+
+        // DP Angsur hanya boleh dibayar SEBELUM hari tenggat pelunasan. Bila DP masuk di hari tenggat, sisa
+        // tagihan tidak sempat dilunasi dan pendaftaran dibatalkan otomatis dengan DP hangus.
+        if ($registration['status_pendaftaran'] === 'TERDAFTAR' && $scheme === 'ANGSUR_2_KALI') {
+            if (! $this->billing->isAngsuranTersedia($registration)) {
+                $this->db->transRollback();
+                return ['ok' => false, 'message' => 'Angsuran sudah tidak tersedia (mulai hari tenggat pelunasan). Pilih skema Bayar Lunas.'];
+            }
+            if (! empty($registration['tgl_tenggat_pelunasan'])) {
+                $batasDp = strtotime($registration['tgl_tenggat_pelunasan'] . ' 00:00:00') - 1;
+                $deadline = $deadline === null ? $batasDp : min($deadline, $batasDp);
+            }
+        }
         if ($deadline !== null && \App\Libraries\Waktu::timestamp() > $deadline) {
             $this->db->transRollback();
             return ['ok' => false, 'message' => 'Batas waktu pembayaran tahap ini telah berakhir.'];
@@ -592,7 +601,33 @@ class MidtransPaymentService
             return ['ok' => false, 'retryable' => true, 'message' => 'Gagal menyimpan transaksi terverifikasi.'];
         }
 
+        $this->kirimNotifikasiPembayaran((int) $transaction['id_pendaftaran'], (int) $transaction['id_pembayaran'], $amount, $newStatus);
+
         return ['ok' => true, 'status_pendaftaran' => $newStatus, 'message' => 'Pembayaran Midtrans terverifikasi.'];
+    }
+
+    private function kirimNotifikasiPembayaran(int $idPendaftaran, int $idPembayaran, float $amount, string $newStatus): void
+    {
+        $notif   = new NotifikasiService();
+        $nominal = 'Rp ' . number_format($amount, 0, ',', '.');
+        $notif->catat(
+            $idPendaftaran,
+            'PEMBAYARAN_DITERIMA',
+            (string) $idPembayaran,
+            'Pembayaran Diterima',
+            "Pembayaran {$nominal} melalui Virtual Account BCA telah kami terima dan terverifikasi.",
+            'info'
+        );
+        if ($newStatus === 'LUNAS') {
+            $notif->catat(
+                $idPendaftaran,
+                'LUNAS',
+                'lunas',
+                'Pembayaran Lunas',
+                'Selamat, tagihan Anda sudah lunas. Tautan grup WhatsApp dan dokumen resmi tersedia di halaman Status & Pembayaran.',
+                'info'
+            );
+        }
     }
 
     /* ───────────────────────── HELPERS ───────────────────────── */

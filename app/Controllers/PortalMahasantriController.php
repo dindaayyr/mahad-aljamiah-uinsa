@@ -231,6 +231,31 @@ class PortalMahasantriController extends BaseController
         return redirect()->to($tujuan)->with('info', 'Status pembayaran sudah diperiksa ke Midtrans. Jika baru membayar dan status belum berubah, tunggu beberapa detik lalu coba lagi.');
     }
 
+    /** Halaman hasil pembatalan (SDD 7.2). */
+    public function hasilPembatalan()
+    {
+        $reg = $this->pendaftaranTerbaru();
+        if (! $reg || (string) $reg['status_pendaftaran'] !== 'DIBATALKAN') {
+            return redirect()->to('/mahasantri/status-pembayaran');
+        }
+
+        $idPendaftaran = (int) $reg['id_pendaftaran'];
+        $pembatalan = $this->pembatalanModel->where('id_pendaftaran', $idPendaftaran)->first();
+        $mhs = $this->mahasantriModel->where('id_pengguna', (int) session()->get('id_pengguna'))->first();
+
+        $bisaDaftarUlang = $pembatalan
+            && (string) $pembatalan['pemicu'] === 'SISTEM_24JAM'
+            && (int) ($reg['jumlah_daftar_ulang'] ?? 0) < self::MAKS_DAFTAR_ULANG;
+
+        return view('mahasantri/hasil_pembatalan', [
+            'title'           => 'Hasil Pembatalan Pendaftaran',
+            'pendaftaran'     => $reg,
+            'pembatalan'      => $pembatalan,
+            'namaLengkap'     => (string) ($mhs['nama_lengkap'] ?? ''),
+            'bisaDaftarUlang' => $bisaDaftarUlang,
+        ]);
+    }
+
     /**
      * Daftar ulang: hanya untuk pendaftaran yang batal otomatis 24 jam (belum ada pembayaran).
      * Baris pendaftaran lama dihidupkan kembali (bukan baris baru), batas 24 jam dimulai lagi.

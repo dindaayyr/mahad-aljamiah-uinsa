@@ -20,11 +20,14 @@ class NotifikasiController extends BaseController
         $this->notifikasi->sinkronkanPengingat($idPengguna);
 
         $daftar = $this->notifikasi->daftar($idPengguna);
+        $daftarSistem = $this->notifikasi->daftarSistem($idPengguna);
 
         return view('mahasantri/notifikasi', [
             'title'          => 'Notifikasi - Portal Mahasantri',
             'daftar'         => $daftar,
-            'belumDibaca'    => count(array_filter($daftar, static fn (array $n): bool => ! $n['sudah_dibaca'] && $n['aktif'])),
+            'daftarSistem'   => $daftarSistem,
+            'belumDibaca'    => count(array_filter($daftar, static fn (array $n): bool => ! $n['sudah_dibaca'] && $n['aktif']))
+                + count(array_filter($daftarSistem, static fn (array $n): bool => (int) $n['sudah_dibaca'] === 0)),
             'konteks'        => $this->notifikasi->konteksPelunasan($idPengguna),
         ]);
     }
@@ -41,6 +44,17 @@ class NotifikasiController extends BaseController
         }
 
         return redirect()->to('mahasantri/status-pembayaran');
+    }
+
+    /** Tandai satu notifikasi sistem sebagai dibaca (POST). */
+    public function bacaSistem(int $idNotifikasi)
+    {
+        $idPengguna = (int) session()->get('id_pengguna');
+        if (! $this->notifikasi->tandaiSistemDibaca($idPengguna, $idNotifikasi)) {
+            return redirect()->to('mahasantri/notifikasi')->with('error', 'Notifikasi tidak ditemukan.');
+        }
+
+        return redirect()->to('mahasantri/notifikasi');
     }
 
     public function bacaSemua()

@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Libraries\AuditService;
-use App\Libraries\ResetPasswordMailer;
 use App\Models\MahasantriModel;
 use App\Models\PenggunaModel;
 use App\Models\PengurusModel;
@@ -16,7 +15,6 @@ class Auth extends BaseController
     protected PengurusModel $pengurusModel;
     protected TokenResetPasswordModel $tokenModel;
     protected AuditService $audit;
-    protected ResetPasswordMailer $mailer;
 
     public function __construct()
     {
@@ -25,7 +23,6 @@ class Auth extends BaseController
         $this->pengurusModel   = new PengurusModel();
         $this->tokenModel      = new TokenResetPasswordModel();
         $this->audit           = new AuditService();
-        $this->mailer          = new ResetPasswordMailer();
     }
 
     public function login()
@@ -124,51 +121,93 @@ class Auth extends BaseController
 
     public function lupaPassword(): string
     {
-        $sentEmail = session()->getFlashdata('reset_sent_email');
-        $resetLink = session()->getFlashdata('reset_debug_link');
-
         return view('auth/lupa_password', [
-            'title'     => 'Atur Ulang Kata Sandi - SIM Pendaftaran & Pembayaran Mahasantri',
-            'sentEmail' => $sentEmail,
-            'resetLink' => $resetLink,
+            'title' => 'Atur Ulang Kata Sandi - SIM Pendaftaran & Pembayaran Mahasantri',
         ]);
     }
 
-    public function kirimTautanReset()
+    /**
+     * Verifikasi identitas tanpa email: email + nomor WhatsApp + tanggal lahir harus cocok
+     * dengan data pendaftaran. Bila cocok, pengguna langsung diarahkan ke form kata sandi baru
+     * (memakai token sekali pakai berlaku 15 menit). Semua kegagalan memakai pesan yang sama.
+     */
+    public function verifikasiIdentitas()
     {
+        $ip = (string) $this->request->getIPAddress();
         $email = strtolower(trim((string) $this->request->getPost('email')));
+        $wa = $this->normalisasiWa((string) $this->request->getPost('no_whatsapp'));
+        $tglLahir = trim((string) $this->request->getPost('tgl_lahir'));
 
-        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return redirect()->to('/lupa-password')->with('error', 'Masukkan alamat email aktif yang valid.');
+        $throttler = service('throttler');
+        if ($throttler->check('lupa_ip_' . md5($ip), 10, 3600) === false
+            || $throttler->check('lupa_email_' . md5($email), 5, 3600) === false) {
+            return redirect()->to('/lupa-password')->with('error', 'Terlalu banyak percobaan. Silakan coba lagi beberapa saat lagi.');
         }
 
-        $user = $this->penggunaModel->where('email', $email)->first();
-        $resetUrl = null;
+        $gagal = redirect()->to('/lupa-password')->withInput()
+            ->with('error', 'Data yang Anda masukkan tidak cocok. Periksa email, nomor WhatsApp, dan tanggal lahir.');
 
-        if ($user) {
-            $rawToken = bin2hex(random_bytes(32));
-            $tokenHash = hash('sha256', $rawToken);
-            $now = date('Y-m-d H:i:s');
-            $expiredAt = date('Y-m-d H:i:s', time() + 3600);
-
-            $this->tokenModel->insert([
-                'id_pengguna'       => (int) $user['id_pengguna'],
-                'token_hash'        => $tokenHash,
-                'waktu_kedaluwarsa' => $expiredAt,
-                'waktu_digunakan'   => null,
-                'dibuat_pada'       => $now,
-            ]);
-
-            $resetUrl = site_url('atur-ulang-kata-sandi/' . $rawToken);
-            $this->mailer->kirimTautan($email, $resetUrl);
+        $tglValid = \DateTime::createFromFormat('Y-m-d', $tglLahir);
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL) || $wa === ''
+            || ! $tglValid || $tglValid->format('Y-m-d') !== $tglLahir) {
+            return $gagal;
         }
 
-        session()->setFlashdata('reset_sent_email', $email);
-        if (ENVIRONMENT !== 'production' && $resetUrl !== null) {
-            session()->setFlashdata('reset_debug_link', $resetUrl);
+        $row = \Config\Database::connect()->table('pengguna pg')
+            ->select('pg.id_pengguna, m.no_whatsapp, m.tgl_lahir')
+            ->join('mahasantri m', 'm.id_pengguna = pg.id_pengguna')
+            ->where('pg.email', $email)
+            ->where('pg.peran', 'MAHASANTRI')
+            ->where('pg.status_aktif', 1)
+            ->get()
+            ->getRowArray();
+
+        if (! $row
+            || $this->normalisasiWa((string) $row['no_whatsapp']) !== $wa
+            || (string) $row['tgl_lahir'] !== $tglLahir) {
+            log_message('warning', 'Verifikasi identitas reset kata sandi gagal untuk {email} dari {ip}', ['email' => $email, 'ip' => $ip]);
+
+            return $gagal;
         }
 
-        return redirect()->to('/lupa-password');
+        $rawToken = bin2hex(random_bytes(32));
+        $this->tokenModel->insert([
+            'id_pengguna'       => (int) $row['id_pengguna'],
+            'token_hash'        => hash('sha256', $rawToken),
+            'waktu_kedaluwarsa' => date('Y-m-d H:i:s', time() + 900),
+            'waktu_digunakan'   => null,
+            'dibuat_pada'       => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->audit->log(
+            'SISTEM',
+            'Verifikasi identitas reset kata sandi',
+            'pengguna',
+            (int) $row['id_pengguna'],
+            'Identitas pengguna terverifikasi (email, nomor WhatsApp, tanggal lahir); form kata sandi baru dibuka.',
+            null,
+            null,
+            (int) $row['id_pengguna']
+        );
+
+        return redirect()->to('/atur-ulang-kata-sandi/' . $rawToken);
+    }
+
+    /** Samakan format nomor: 0812..., +62812..., 62812... menjadi 62812... */
+    private function normalisasiWa(string $nomor): string
+    {
+        $digit = preg_replace('/\D/', '', $nomor);
+        if ($digit === '') {
+            return '';
+        }
+        if (str_starts_with($digit, '62')) {
+            return $digit;
+        }
+        if (str_starts_with($digit, '0')) {
+            return '62' . substr($digit, 1);
+        }
+
+        return '62' . $digit;
     }
 
     public function formResetPassword(string $token)

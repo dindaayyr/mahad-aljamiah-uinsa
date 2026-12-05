@@ -10,7 +10,7 @@
             <div class="notif-unread is-clear">Semua sudah dibaca</div>
         <?php endif; ?>
         <h1>Notifikasi</h1>
-        <p>Pengingat batas pelunasan Ma'had muncul otomatis pada H-7, H-3, H-1, dan hari H tenggat.</p>
+        <p>Status pembayaran, pembatalan otomatis, dan pengingat batas pelunasan (H-7, H-3, H-1, hari H) muncul di sini.</p>
     </div>
     <?php if ($belumDibaca > 0): ?>
         <form action="<?= site_url('mahasantri/notifikasi/baca-semua') ?>" method="post">
@@ -22,12 +22,40 @@
 
 <div class="notif-layout">
     <div class="notif-main">
-    <?php if (empty($daftar)): ?>
+    <?php if (empty($daftar) && empty($daftarSistem)): ?>
         <div class="card-box notif-empty">
             <h2>Belum ada notifikasi</h2>
-            <p class="muted">Pengingat pelunasan akan tampil di sini setelah Anda berstatus Slot Tentatif dan batas pelunasan mendekat.</p>
+            <p class="muted">Notifikasi pembayaran dan pengingat pelunasan akan tampil di sini.</p>
         </div>
     <?php else: ?>
+        <?php if (! empty($daftarSistem)): ?>
+        <ol class="notif-feed">
+            <?php foreach ($daftarSistem as $s): ?>
+                <li class="notif-item lv-<?= esc((string) $s['level'], 'attr') ?><?= (int) $s['sudah_dibaca'] === 1 ? '' : ' is-unread' ?>">
+                    <article class="notif-card">
+                        <div class="notif-top">
+                            <span class="notif-stage"><?= esc(str_replace('_', ' ', (string) $s['jenis'])) ?></span>
+                            <span class="notif-time">
+                                <?php if ((int) $s['sudah_dibaca'] === 0): ?><span class="notif-dot" title="Belum dibaca"></span><?php endif; ?>
+                                <?= esc(format_tanggal_indonesia((string) $s['waktu_dibuat'])) ?>
+                            </span>
+                        </div>
+                        <h3><?= esc((string) $s['judul']) ?></h3>
+                        <p class="notif-text"><?= esc((string) $s['pesan']) ?></p>
+                        <?php if ((int) $s['sudah_dibaca'] === 0): ?>
+                            <div class="notif-actions">
+                                <form action="<?= site_url('mahasantri/notifikasi/baca/' . (int) $s['id_notifikasi']) ?>" method="post" style="display:inline;">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline">Tandai dibaca</button>
+                                </form>
+                            </div>
+                        <?php endif; ?>
+                    </article>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+        <?php endif; ?>
+        <?php if (! empty($daftar)): ?>
         <ol class="notif-feed">
             <?php foreach ($daftar as $n): ?>
                 <li class="notif-item lv-<?= esc($n['level'], 'attr') ?><?= $n['sudah_dibaca'] ? '' : ' is-unread' ?><?= $n['aktif'] ? '' : ' is-inactive' ?>">
@@ -53,13 +81,17 @@
                         <?php endif; ?>
                         <?php if ($n['aktif']): ?>
                             <div class="notif-actions">
-                                <a href="<?= site_url('mahasantri/notifikasi/buka/' . $n['id_notifikasi']) ?>" class="btn btn-sm btn-outline">Lihat pembayaran</a>
+                                <form action="<?= site_url('mahasantri/notifikasi/buka/' . $n['id_notifikasi']) ?>" method="post" style="display:inline;">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline">Lihat pembayaran</button>
+                                </form>
                             </div>
                         <?php endif; ?>
                     </article>
                 </li>
             <?php endforeach; ?>
         </ol>
+        <?php endif; ?>
     <?php endif; ?>
     </div>
 
