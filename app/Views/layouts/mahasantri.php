@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="<?= base_url('assets/css/layout.css') ?>">
 </head>
 <body class="page-mahasantri">
+    <?= view('partials/banner_demo') ?>
     <header class="topbar">
         <div class="container topbar-inner">
             <a href="<?= base_url('/') ?>" class="brand">

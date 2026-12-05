@@ -4,7 +4,7 @@
 <div class="page-head-row">
     <div>
         <h1>Monitoring Pembayaran</h1>
-        <p class="muted">Pemantauan transaksi Virtual Account BTN otomatis, pelunasan cicilan, dan kuota asrama Putra/Putri.</p>
+        <p class="muted">Pemantauan transaksi Virtual Account BCA otomatis, pelunasan cicilan, dan kuota asrama Putra/Putri.</p>
     </div>
     <?php
     // Susun URL dasar dengan filter periode aktif agar tab-link tetap membawa filter
@@ -34,7 +34,7 @@
     <div class="card-metric">
         <small class="muted">DANA MASUK TERVERIFIKASI</small>
         <div class="metric-big">Rp <?= number_format((float) $danaMasuk, 0, ',', '.') ?></div>
-        <p class="metric-sub"><?= esc((string) $labelCakupan) ?> • via VA BTN</p>
+        <p class="metric-sub"><?= esc((string) $labelCakupan) ?> • via VA BCA</p>
     </div>
     <div class="card-metric">
         <small class="muted">PENDAFTAR LUNAS / MUKIM</small>

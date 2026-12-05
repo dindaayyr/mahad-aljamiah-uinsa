@@ -108,14 +108,14 @@
     <div class="section-head">
         <span class="section-kicker">INFORMASI BIAYA</span>
         <h2>Biaya & Skema <span class="hl-yellow">Pembayaran</span></h2>
-        <p>Total biaya Rp 8.000.000 / tahun (Masa tinggal Agustus 2026 – Juni 2027) melalui Virtual Account BTN.</p>
+        <p>Total biaya Rp 8.000.000 / tahun (Masa tinggal Agustus 2026 – Juni 2027) melalui Virtual Account BCA.</p>
     </div>
 
     <div class="grid-2">
         <div class="card-box">
             <span class="badge-soft">Bayar Lunas</span>
             <h3>Rp 8.000.000</h3>
-            <p>Pembayaran penuh sekaligus melalui nomor Virtual Account BTN. Status langsung menjadi <strong>Lunas</strong> setelah transaksi terverifikasi otomatis.</p>
+            <p>Pembayaran penuh sekaligus melalui nomor Virtual Account BCA. Status langsung menjadi <strong>Lunas</strong> setelah transaksi terverifikasi otomatis.</p>
         </div>
         <div class="card-box">
             <span class="badge-soft">Angsur 2 Kali</span>
@@ -185,7 +185,7 @@
     <div class="faq-list">
         <details class="faq-item" open>
             <summary>Bagaimana status pembayaran diverifikasi?</summary>
-            <p>Verifikasi pembayaran dilakukan otomatis melalui callback payment gateway kanal Virtual Account BTN tanpa pencocokan laporan manual satu per satu.</p>
+            <p>Verifikasi pembayaran dilakukan otomatis melalui callback payment gateway kanal Virtual Account BCA tanpa pencocokan laporan manual satu per satu.</p>
         </details>
         <details class="faq-item">
             <summary>Apakah ada pengembalian dana (refund) jika membatalkan pendaftaran?</summary>

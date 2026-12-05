@@ -36,9 +36,11 @@ $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']]
     $routes->get('status-pembayaran', 'PortalMahasantriController::index');
     $routes->post('pembayaran/skema', 'PortalMahasantriController::pilihSkema');
     $routes->post('pembayaran/midtrans', 'PortalMahasantriController::mulaiPembayaranMidtrans');
-    $routes->get('instruksi-va', 'MahasantriPortal::instruksiVa');
+    $routes->get('instruksi-va', 'PortalMahasantriController::instruksiVa');
+    $routes->post('pembayaran/perbarui', 'PortalMahasantriController::perbaruiStatus');
     $routes->get('dokumen/(:segment)', 'MahasantriPortal::unduhDokumen/$1');
     $routes->post('batalkan', 'MahasantriPortal::batalkan');
+    $routes->post('daftar-ulang', 'PortalMahasantriController::daftarUlang');
     $routes->get('notifikasi', 'NotifikasiController::index');
     $routes->get('notifikasi/buka/(:num)', 'NotifikasiController::buka/$1');
     $routes->post('notifikasi/baca-semua', 'NotifikasiController::bacaSemua');
@@ -47,10 +49,10 @@ $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']]
 // Panel Pengurus
 $routes->group('pengurus', ['filter' => ['mahadAuth', 'mahadRole:PENGURUS']], static function (RouteCollection $routes) {
     $routes->get('dashboard', 'Dashboard::index');
-    $routes->post('tetapkan-mukim/(:num)', 'Dashboard::tetapkanMukim/$1');
     $routes->get('ekspor-csv', 'Dashboard::eksporCsv');
     $routes->get('pendaftar', 'PendaftarPengurusController::index');
     $routes->get('pendaftar/(:num)', 'PendaftarPengurusController::detail/$1');
+    $routes->get('pendaftar/(:num)/berkas/(:num)', 'PendaftarPengurusController::berkas/$1/$2');
     $routes->get('pembayaran', 'PembayaranPengurusController::index');
     $routes->get('gedung', 'AsramaPengurusController::gedung');
     $routes->post('gedung/simpan', 'AsramaPengurusController::simpanGedung');

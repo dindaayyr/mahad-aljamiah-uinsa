@@ -47,7 +47,7 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
     </div>
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="<?= site_url('mahasantri/instruksi-va') ?>" class="btn btn-outline">Instruksi VA BTN</a>
+        <a href="<?= site_url('mahasantri/instruksi-va') ?>" class="btn btn-outline">Instruksi VA BCA</a>
         <a href="<?= site_url('mahasantri/dokumen/bukti') ?>" target="_blank" class="btn btn-primary">Unduh Bukti Pendaftaran</a>
         <a href="<?= site_url('mahasantri/dokumen/pernyataan') ?>" target="_blank" class="btn btn-outline">Unduh Surat Pernyataan</a>
     </div>
@@ -131,7 +131,7 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
                         <tr>
                             <td><?= esc(date('d M Y, H.i', strtotime((string) ($row['waktu_bayar'] ?? 'now')))) ?> WIB</td>
                             <td><code><?= esc($row['referensi_transaksi'] ?? '-') ?></code></td>
-                            <td><?= esc($row['kanal_pembayaran'] ?? 'BTN VA') ?></td>
+                            <td><?= esc($row['kanal_pembayaran'] ?? 'BCA VA') ?></td>
                             <td><strong>Rp <?= number_format((float) ($row['nominal'] ?? 0), 0, ',', '.') ?></strong></td>
                             <td><span class="badge badge-success"><?= esc($row['status_pembayaran'] ?? 'TERVERIFIKASI') ?></span></td>
                         </tr>

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="<?= base_url('assets/css/layout.css') ?>">
 </head>
 <body>
+    <?= view('partials/banner_demo') ?>
     <?php
     $session = session();
     $uri = service('uri');

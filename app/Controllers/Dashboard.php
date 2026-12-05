@@ -35,6 +35,11 @@ class Dashboard extends BaseController
             ->where('p.id_periode', $idPeriode)
             ->where('p.is_simulasi', 0);
 
+        // Pendaftaran yang batal otomatis 24 jam (tanpa pembayaran) disembunyikan dari daftar utama.
+        if (empty($filters['tampil_batal24'])) {
+            $builder->where("p.id_pendaftaran NOT IN (SELECT pb24.id_pendaftaran FROM pembatalan pb24 WHERE pb24.pemicu = 'SISTEM_24JAM')", null, false);
+        }
+
         $search = trim((string) ($filters['q'] ?? ''));
         if ($search !== '') {$builder->groupStart()
                 ->like('p.nomor_registrasi', $search)
@@ -98,6 +103,7 @@ class Dashboard extends BaseController
                 ->select('status_pendaftaran, COUNT(id_pendaftaran) AS jumlah')
                 ->where('id_periode', $waveId)
                 ->where('is_simulasi', 0)
+                ->where("id_pendaftaran NOT IN (SELECT pb24.id_pendaftaran FROM pembatalan pb24 WHERE pb24.pemicu = 'SISTEM_24JAM')", null, false)
                 ->groupBy('status_pendaftaran')
                 ->get()
                 ->getResultArray();
@@ -211,6 +217,7 @@ class Dashboard extends BaseController
                 ->select('status_pendaftaran, COUNT(id_pendaftaran) AS jumlah')
                 ->where('id_periode', $idPeriode)
                 ->where('is_simulasi', 0)
+                ->where("id_pendaftaran NOT IN (SELECT pb24.id_pendaftaran FROM pembatalan pb24 WHERE pb24.pemicu = 'SISTEM_24JAM')", null, false)
                 ->groupBy('status_pendaftaran')
                 ->get()
                 ->getResultArray();
@@ -261,39 +268,6 @@ class Dashboard extends BaseController
         ]);
     }
 
-    public function tetapkanMukim(int $idPendaftaran)
-    {
-        $pendaftaran = $this->pendaftaranModel->find($idPendaftaran);
-        if (! $pendaftaran) {
-            return redirect()->to('pengurus/dashboard')->with('error', 'Data pendaftaran tidak ditemukan.');
-        }
-
-        $statusLama = (string) ($pendaftaran['status_pendaftaran'] ?? '');
-        if ($statusLama !== 'LUNAS') {
-            return redirect()->to('pengurus/dashboard')
-                ->with('error', "Status hanya dapat diubah menjadi Mukim Resmi apabila status saat ini 'LUNAS' (status saat ini: '{$statusLama}').");
-        }
-
-        $this->pendaftaranModel->update($idPendaftaran, [
-            'status_pendaftaran' => 'MUKIM_RESMI',
-        ]);
-
-        $idPengguna = session()->get('id_pengguna') ? (int) session()->get('id_pengguna') : null;
-        $this->audit->log(
-            'PENGURUS',
-            'Penetapan status Mukim Resmi',
-            'pendaftaran',
-            $idPendaftaran,
-            "Pengurus menetapkan pendaftar {$pendaftaran['nomor_registrasi']} menjadi Mukim Resmi.",
-            ['status_pendaftaran' => $statusLama],
-            ['status_pendaftaran' => 'MUKIM_RESMI'],
-            $idPengguna
-        );
-
-        return redirect()->to('pengurus/dashboard')
-            ->with('success', "Status pendaftar {$pendaftaran['nomor_registrasi']} berhasil diperbarui menjadi Mukim Resmi.");
-    }
-
     public function eksporCsv(): ResponseInterface
     {
         $periode =$this->kuotaService->getPeriodeAktif();
@@ -324,7 +298,7 @@ class Dashboard extends BaseController
             'Fakultas',
             'Program Studi',
             'No. WhatsApp',
-            'No. VA BTN',
+            'No. VA',
             'Total Tagihan',
             'Status Pendaftaran',
             'Waktu Daftar',

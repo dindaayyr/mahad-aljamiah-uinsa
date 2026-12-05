@@ -201,7 +201,7 @@ class PengaturanPengurusController extends BaseController
 
     protected function pendaftaranModelSetMukimResmi(int $idPeriode): void
     {
-        $nowStr = date('Y-m-d H:i:s');
+        $nowStr = \App\Libraries\Waktu::stempel();
         \Config\Database::connect()->table('pendaftaran')
             ->where('id_periode', $idPeriode)
             ->where('status_pendaftaran', 'LUNAS')

@@ -44,7 +44,7 @@ class PembayaranService
             return false;
         }
 
-        $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        $today = \App\Libraries\Waktu::hariIni();
         return $today < $tanggalBatas;
     }
 
@@ -120,7 +120,7 @@ class PembayaranService
         }
         if ($skema === 'ANGSUR_2_KALI' && ! $this->isAngsuranTersedia($row)) {
             $this->db->transRollback();
-            return ['ok' => false, 'message' => 'Angsuran tidak tersedia dalam tiga hari terakhir; pilih Bayar Lunas.'];
+            return ['ok' => false, 'message' => 'Angsuran tidak tersedia mulai hari tenggat pelunasan (3 hari sebelum penutupan gelombang); pilih Bayar Lunas.'];
         }
 
         $skemaLama = $row['skema_pembayaran'] ?? null;

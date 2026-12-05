@@ -55,7 +55,7 @@ class KuotaService
     public function prosesPembatalanOtomatis(?int $idPeriode = null): int
     {
         $this->sinkronkanPeriodeBerakhir();
-        $now = date('Y-m-d H:i:s');
+        $now = \App\Libraries\Waktu::stempel();
         $jumlahBatal = 0;
 
         // 1. Lewat batas 24 jam pembayaran pertama (status masih Terdaftar)
@@ -85,7 +85,7 @@ class KuotaService
             ->join('pengguna pg', 'pg.id_pengguna = m.id_pengguna')
             ->where('p.status_pendaftaran', 'SLOT_TENTATIF')
             ->where('p.is_simulasi', 0)
-            ->where('pr.tgl_tenggat_pelunasan <', date('Y-m-d'));
+            ->where('pr.tgl_tenggat_pelunasan <', \App\Libraries\Waktu::hariIni());
 
         if ($idPeriode !== null) {
             $builderH3->where('p.id_periode', $idPeriode);
@@ -122,7 +122,7 @@ class KuotaService
                 ->where('status_pendaftaran', 'LUNAS')
                 ->update([
                     'status_pendaftaran' => 'MUKIM_RESMI',
-                    'waktu_mukim_resmi' => date('Y-m-d H:i:s'),
+                    'waktu_mukim_resmi' => \App\Libraries\Waktu::stempel(),
                 ]);
             $this->db->transComplete();
 
@@ -145,7 +145,7 @@ class KuotaService
     {
         $idPendaftaran = (int) $pendaftaran['id_pendaftaran'];
         $statusYangDibatalkan = $pemicu === 'SISTEM_24JAM' ? 'TERDAFTAR' : 'SLOT_TENTATIF';
-        $now = date('Y-m-d H:i:s');
+        $now = \App\Libraries\Waktu::stempel();
 
         $this->db->transStart();
 
@@ -476,6 +476,6 @@ class KuotaService
 
     private function tanggalHariIni(): string
     {
-        return (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        return \App\Libraries\Waktu::hariIni();
     }
 }

@@ -58,6 +58,10 @@
             <?php endforeach; ?>
         </select>
 
+        <label style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">
+            <input type="checkbox" name="tampil_batal24" value="1" <?= ! empty($filters['tampil_batal24']) ? 'checked' : '' ?>>
+            Tampilkan batal 24 jam
+        </label>
         <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
         <a href="<?= base_url('/pengurus/pendaftar') ?>" class="btn btn-outline btn-sm">Reset</a>
     </form>

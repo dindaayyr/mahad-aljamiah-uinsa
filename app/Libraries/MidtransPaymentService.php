@@ -84,7 +84,7 @@ class MidtransPaymentService
         $deadline = $registration['status_pendaftaran'] === 'SLOT_TENTATIF'
             ? (! empty($registration['tgl_tenggat_pelunasan']) ? strtotime($registration['tgl_tenggat_pelunasan'] . ' 23:59:59') : null)
             : (! empty($registration['batas_pembayaran_pertama']) ? strtotime($registration['batas_pembayaran_pertama']) : null);
-        if ($deadline !== null && time() > $deadline) {
+        if ($deadline !== null && \App\Libraries\Waktu::timestamp() > $deadline) {
             $this->db->transRollback();
             return ['ok' => false, 'message' => 'Batas waktu pembayaran tahap ini telah berakhir.'];
         }
@@ -114,21 +114,25 @@ class MidtransPaymentService
             ->first();
         if ($pending) {
             $this->db->transRollback();
-            return ['ok' => false, 'message' => 'Transaksi sebelumnya masih menunggu konfirmasi. Lanjutkan pembayaran dari detail transaksi; jangan membuat transaksi baru.'];
+            // Tagihan VA masih aktif: arahkan kembali ke halaman instruksi, jangan membuat VA baru.
+            return ['ok' => true, 'existing' => true, 'message' => 'Anda masih memiliki tagihan Virtual Account yang aktif.'];
         }
 
         $orderId = 'MHAD' . date('ymdHis') . strtoupper(bin2hex(random_bytes(5)));
         $amount = (int) $expectedAmount;
         $paymentType = (string) $summary['jenis_tagihan'];
+        // Aturan tenggat memakai jam sistem (bisa DEMO_TANGGAL); masa berlaku VA di Midtrans tetap jam asli.
         $now = time();
-        $expiresAt = min($now + 86400, $deadline ?? ($now + 86400));
+        $nowSistem = \App\Libraries\Waktu::timestamp();
+        $sisaDetik = min(86400, ($deadline ?? ($nowSistem + 86400)) - $nowSistem);
+        $expiresAt = $now + max(60, $sisaDetik);
 
         // Simpan pembayaran record dulu
         $inserted = $this->paymentModel->insert([
             'id_va' => (int) $va['id_va'],
             'referensi_transaksi' => $orderId,
             'jenis_pembayaran' => $paymentType,
-            'kanal_pembayaran' => 'MIDTRANS SNAP',
+            'kanal_pembayaran' => 'BCA Virtual Account',
             'nominal' => $expectedAmount,
             'status_pembayaran' => 'MENUNGGU',
             'waktu_bayar' => date('Y-m-d H:i:s'),
@@ -153,15 +157,19 @@ class MidtransPaymentService
             return ['ok' => false, 'message' => 'Penyimpanan awal transaksi gagal.'];
         }
 
-        // Panggil Midtrans Snap API
+        // Minta nomor Virtual Account BCA ke Midtrans (Core API). Tidak ada perpindahan halaman:
+        // nomor VA langsung ditampilkan di web ini.
         [$firstName, $lastName] = $this->splitName((string) $registration['nama_lengkap']);
         $phone = $this->normalizePhone((string) ($registration['no_whatsapp'] ?? ''));
+        $durasiMenit = max(1, (int) ceil(($expiresAt - $now) / 60));
 
-        $snapParams = [
+        $chargeParams = [
+            'payment_type' => 'bank_transfer',
             'transaction_details' => [
                 'order_id' => $orderId,
                 'gross_amount' => $amount,
             ],
+            'bank_transfer' => ['bank' => 'bca'],
             'customer_details' => [
                 'first_name' => $firstName,
                 'last_name' => $lastName,
@@ -174,76 +182,131 @@ class MidtransPaymentService
                 'quantity' => 1,
                 'name' => mb_substr("Pembayaran Ma'had UINSA {$paymentType} {$registration['nomor_registrasi']}", 0, 50),
             ]],
-            'callbacks' => [
-                'finish' => base_url('/mahasantri/status-pembayaran'),
-            ],
-            'expiry' => [
-                'start_time' => date('Y-m-d H:i:s O'),
-                'unit' => 'minutes',
-                'duration' => max(1, (int) ceil(($expiresAt - $now) / 60)),
+            'custom_expiry' => [
+                'order_time' => date('Y-m-d H:i:s O', $now),
+                'expiry_duration' => $durasiMenit,
+                'unit' => 'minute',
             ],
         ];
 
         try {
-            $snapResponse = \Midtrans\Snap::createTransaction($snapParams);
-            $redirectUrl = $snapResponse->redirect_url ?? '';
-            $snapToken = $snapResponse->token ?? '';
+            $charge = \Midtrans\CoreApi::charge($chargeParams);
         } catch (\Exception $e) {
             $this->paymentModel->update($paymentId, [
                 'status_pembayaran' => 'GAGAL',
                 'gateway_status' => 'INITIATION_FAILED',
-                'gateway_response' => $this->safeJson([
-                    'error' => $e->getMessage(),
-                ]),
+                'gateway_response' => $this->safeJson(['error' => $e->getMessage()]),
             ]);
-            return ['ok' => false, 'message' => 'Midtrans tidak menerima pembuatan transaksi: ' . $e->getMessage()];
+            return ['ok' => false, 'message' => 'Midtrans tidak menerima pembuatan Virtual Account: ' . $e->getMessage()];
         }
 
-        if ($redirectUrl === '') {
+        $kodeStatus = (string) ($charge->status_code ?? '');
+        $vaNumber = (string) ($charge->va_numbers[0]->va_number ?? '');
+        $bank = strtoupper((string) ($charge->va_numbers[0]->bank ?? 'BCA'));
+        $transactionId = (string) ($charge->transaction_id ?? '');
+
+        if (! in_array($kodeStatus, ['200', '201'], true) || $vaNumber === '') {
             $this->paymentModel->update($paymentId, [
                 'status_pembayaran' => 'GAGAL',
                 'gateway_status' => 'INITIATION_FAILED',
-                'gateway_response' => $this->safeJson(['token' => $snapToken]),
+                'gateway_response' => $this->safeJson([
+                    'status_code' => $kodeStatus,
+                    'status_message' => (string) ($charge->status_message ?? ''),
+                ]),
             ]);
-            return ['ok' => false, 'message' => 'Midtrans tidak mengembalikan URL pembayaran.'];
+            $alasan = (string) ($charge->status_message ?? 'Nomor Virtual Account tidak diterbitkan.');
+            return ['ok' => false, 'message' => 'Midtrans tidak menerbitkan nomor VA: ' . $alasan];
         }
 
-        // Update pembayaran dengan Snap token & redirect URL
         $this->db->transBegin();
         $this->paymentModel->update($paymentId, [
-            'gateway_payment_code' => $snapToken,
-            'gateway_redirect_url' => $redirectUrl,
-            'gateway_status' => 'REQUEST_INITIATED',
+            'kanal_pembayaran' => $bank . ' Virtual Account',
+            'gateway_provider_reference' => $transactionId,
+            'gateway_payment_code' => $vaNumber,
+            'gateway_payment_method' => 'bank_transfer',
+            'gateway_status' => 'PENDING',
             'expired_at' => date('Y-m-d H:i:s', $expiresAt),
             'gateway_response' => $this->safeJson([
-                'snap_token' => $snapToken,
-                'redirect_url' => $redirectUrl,
+                'transaction_id' => $transactionId,
+                'va_number' => $vaNumber,
+                'bank' => $bank,
+                'expiry_time' => (string) ($charge->expiry_time ?? ''),
             ]),
+        ]);
+        $this->vaModel->update((int) $va['id_va'], [
+            'bank' => $bank,
+            'nomor_va' => $vaNumber,
+            'status_va' => 'AKTIF',
+            'referensi_gateway' => $orderId,
+            'waktu_terbit' => date('Y-m-d H:i:s'),
+            'pesan_error' => null,
         ]);
         $this->db->transComplete();
 
         if (! $this->db->transStatus()) {
-            return ['ok' => false, 'message' => 'Midtrans telah membuat transaksi, tetapi penyimpanan detail gagal. Hubungi Pengurus.'];
+            return ['ok' => false, 'message' => 'Midtrans telah menerbitkan VA, tetapi penyimpanan detail gagal. Hubungi Pengurus.'];
         }
 
         $this->audit->log(
             'MAHASANTRI',
-            'Membuat transaksi Midtrans Snap',
+            'Membuat Virtual Account ' . $bank,
             'pembayaran',
             $paymentId,
             "Order {$orderId} dibuat untuk pembayaran {$paymentType} sebesar Rp " . number_format($expectedAmount, 0, ',', '.') . '.',
             null,
-            ['order_id' => $orderId, 'nominal' => $expectedAmount, 'kanal' => 'MIDTRANS SNAP'],
+            ['order_id' => $orderId, 'nominal' => $expectedAmount, 'kanal' => $bank . ' Virtual Account'],
             $userId
         );
 
         return [
             'ok' => true,
-            'message' => 'Transaksi Midtrans Snap berhasil dibuat.',
+            'message' => 'Nomor Virtual Account ' . $bank . ' berhasil dibuat.',
             'order_id' => $orderId,
-            'redirect_url' => $redirectUrl,
-            'snap_token' => $snapToken,
+            'va_number' => $vaNumber,
         ];
+    }
+
+    /* Cek status ke Midtrans (Status API) untuk transaksi yang masih MENUNGGU.
+     * Dipakai saat halaman status dibuka dan lewat tombol "Perbarui status pembayaran",
+     * sehingga callback ke URL publik tidak wajib (cocok untuk localhost). */
+
+    public function syncStatus(int $registrationId): array
+    {
+        $hasil = ['dicek' => 0, 'diperbarui' => 0, 'error' => null, 'pesan' => null, 'status_midtrans' => null];
+        if (! $this->isConfigured()) {
+            $hasil['error'] = 'Midtrans belum dikonfigurasi.';
+            return $hasil;
+        }
+
+        $rows = $this->db->query(
+            'SELECT pb.referensi_transaksi FROM pembayaran pb '
+            . 'JOIN virtual_account va ON va.id_va = pb.id_va '
+            . 'WHERE va.id_pendaftaran = ? AND pb.gateway_provider = ? AND pb.status_pembayaran = ?',
+            [$registrationId, 'MIDTRANS', 'MENUNGGU']
+        )->getResultArray();
+
+        foreach ($rows as $row) {
+            try {
+                $status = \Midtrans\Transaction::status((string) $row['referensi_transaksi']);
+            } catch (\Throwable $e) {
+                // Mis. tidak ada internet atau transaksi belum dikenal Midtrans; coba lagi di kunjungan berikutnya.
+                $hasil['error'] = $e->getMessage();
+                continue;
+            }
+
+            $hasil['dicek']++;
+            $hasil['status_midtrans'] = (string) ($status->transaction_status ?? '');
+            // Respons Status API memuat signature_key yang sama dengan notifikasi, jadi jalurnya dipakai ulang.
+            $proses = $this->handleNotification((string) json_encode($status), true);
+            if (! empty($proses['ok']) && empty($proses['duplicate'])) {
+                $hasil['diperbarui']++;
+            } elseif (empty($proses['ok'])) {
+                // Alasan penolakan ditampilkan ke pengguna agar mudah ditelusuri.
+                $hasil['pesan'] = (string) ($proses['message'] ?? 'Ditolak tanpa keterangan.');
+            }
+        }
+
+        return $hasil;
     }
 
     /* ───────────────────────── EXPIRE PENDING ───────────────────────── */
@@ -262,7 +325,9 @@ class MidtransPaymentService
 
     /* ───────────────────────── HANDLE NOTIFICATION ───────────────────────── */
 
-    public function handleNotification(string $body): array
+    /* $dariStatusApi = true bila isi didapat langsung dari Midtrans lewat Status API (HTTPS + server key kita),
+     * sehingga tanda tangan tidak perlu dicek ulang. Callback dari luar tetap wajib lolos verifikasi signature. */
+    public function handleNotification(string $body, bool $dariStatusApi = false): array
     {
         $payload = json_decode($body, true);
         if (! is_array($payload)) {
@@ -281,7 +346,7 @@ class MidtransPaymentService
         // Verifikasi signature: SHA512(order_id + status_code + gross_amount + server_key)
         $serverKey = \Midtrans\Config::$serverKey;
         $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
-        $signatureValid = hash_equals($expectedSignature, $signatureKey);
+        $signatureValid = $dariStatusApi || hash_equals($expectedSignature, $signatureKey);
 
         $eventKey = $orderId !== '' ? hash('sha256', 'midtrans|' . $orderId . '|' . $transactionStatus) : '';
         $safePayload = $this->safeJson([
@@ -299,7 +364,11 @@ class MidtransPaymentService
         if ($signatureValid && $eventKey !== '') {
             $existing = $this->callbackModel->where('provider_event_id', $eventKey)->first();
             if ($existing && in_array($existing['status_proses'], ['BERHASIL', 'DITOLAK'], true)) {
-                return ['ok' => (string) $existing['status_proses'] === 'BERHASIL', 'duplicate' => true];
+                return [
+                    'ok' => (string) $existing['status_proses'] === 'BERHASIL',
+                    'duplicate' => true,
+                    'message' => (string) ($existing['keterangan'] ?? ''),
+                ];
             }
             if ($existing) {
                 $callbackId = (int) $existing['id_callback'];
@@ -307,7 +376,7 @@ class MidtransPaymentService
         }
 
         $callbackData = [
-            'nomor_va' => '-',
+            'nomor_va' => (string) ($payload['va_numbers'][0]['va_number'] ?? '-'),
             'referensi_transaksi' => $orderId !== '' ? $orderId : '-',
             'nominal' => is_numeric($grossAmount) ? (float) $grossAmount : 0.0,
             'waktu_transaksi' => $this->databaseTime((string) ($payload['transaction_time'] ?? '')) ?? date('Y-m-d H:i:s'),

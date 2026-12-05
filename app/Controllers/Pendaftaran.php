@@ -168,10 +168,20 @@ class Pendaftaran extends BaseController
         $post = $this->request->getPost();
         unset($post['csrf_test_name'], $post['current_step'], $post['target_step'], $post['action']);
 
+        // Kata sandi tidak pernah disimpan sebagai teks asli: hanya hash-nya yang masuk sesi.
+        $errorSandi = null;
         if (isset($post['password']) && (string) $post['password'] !== '') {
-            $post['password_set'] = 1;
-            $session->set('wizard_pwd_' . $jalurNorm . '_' . $idPeriode, (string) $post['password']);
-            unset($post['password'], $post['password_confirm']);
+            $sandiMentah = (string) $post['password'];
+            $sandiUlang  = (string) ($post['password_confirm'] ?? '');
+            if (mb_strlen($sandiMentah) < 8) {
+                $errorSandi = 'Kata sandi minimal 8 karakter.';
+            } elseif ($sandiMentah !== $sandiUlang) {
+                $errorSandi = 'Konfirmasi kata sandi tidak sama dengan kata sandi.';
+            } else {
+                $post['password_set'] = 1;
+                $session->set('wizard_pwd_' . $jalurNorm . '_' . $idPeriode, password_hash($sandiMentah, PASSWORD_DEFAULT));
+            }
+            unset($post['password'], $post['password_confirm'], $sandiMentah, $sandiUlang);
         }
 
         $merged = array_merge($currentDraft, $post);
@@ -203,18 +213,9 @@ class Pendaftaran extends BaseController
         $session->set($sessionDraftKey, $merged);
 
         if ($action === 'next') {
-            if ($currentStep === 2 && $jalurNorm === 'BARU' && trim((string) ($merged['jalur_masuk'] ?? '')) === '') {
-                return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
-                    ->with('error', 'Jalur masuk wajib dipilih. Jika memilih "Yang lain", tuliskan jalur masuk Anda.');
-            }
-
-            if ($currentStep === 3 && trim((string) ($merged['alamat_orang_tua'] ?? '')) === '') {
-                return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=3')
-                    ->with('error', 'Alamat orang tua / wali wajib diisi, atau centang "Alamat orang tua sama dengan alamat mahasantri".');
-            }
             if ($currentStep === 1 && !$session->get('isLoggedIn')) {
                 $email = strtolower(trim((string) ($merged['email'] ?? '')));
-                $pwd = (string) ($session->get('wizard_pwd_' . $jalurNorm . '_' . $idPeriode) ?? '');
+                $pwdHash = (string) ($session->get('wizard_pwd_' . $jalurNorm . '_' . $idPeriode) ?? '');
 
                 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=1')
@@ -227,31 +228,22 @@ class Pendaftaran extends BaseController
                         ->with('error', 'Email sudah terdaftar. Silakan masuk melalui halaman Masuk atau gunakan email aktif lain.');
                 }
 
-                if (strlen($pwd) < 8) {
+                if ($errorSandi !== null) {
+                    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=1')
+                        ->with('error', $errorSandi);
+                }
+
+                if ($pwdHash === '') {
                     return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=1')
                         ->with('error', 'Kata sandi minimal 8 karakter.');
                 }
             }
 
-            if ($currentStep === 2) {
-                $jk = strtoupper(trim((string) ($merged['jenis_asrama'] ?? '')));
-                $nama = trim((string) ($merged['nama_lengkap'] ?? ''));
-                if ($nama === '' || !in_array($jk, ['PUTRA', 'PUTRI'], true)) {
-                    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
-                        ->with('error', 'Nama lengkap dan pilihan jenis kelamin / asrama (Putra atau Putri) wajib diisi.');
-                }
-                $fakultas = trim((string) ($merged['fakultas'] ?? ''));
-                if (!in_array($fakultas, config('Fakultas')->daftar, true)) {
-                    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
-                        ->with('error', 'Fakultas wajib dipilih dari daftar yang tersedia.');
-                }
-                if ($jalurNorm === 'LAMA') {
-                    $nim = trim((string) ($merged['nim'] ?? ''));
-                    $sem = (int) ($merged['semester'] ?? 0);
-                    if ($nim === '' || !in_array($sem, [3, 5], true)) {
-                        return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
-                            ->with('error', 'Mahasantri Lama wajib mengisi NIM dan memilih semester 3 atau 5.');
-                    }
+            if (in_array($currentStep, [2, 3, 4, 5], true)) {
+                $errorLangkah = $this->validasiLangkah($currentStep, $merged, $jalurNorm);
+                if ($errorLangkah !== null) {
+                    return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=' . $currentStep)
+                        ->with('error', $errorLangkah);
                 }
             }
 
@@ -292,6 +284,153 @@ class Pendaftaran extends BaseController
 
         $nextStep = max(1, min(6, $targetStep));
         return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=' . $nextStep);
+    }
+
+    // Batas usia pendaftar (tahun). Ubah di sini bila perlu.
+    private const UMUR_MINIMAL = 15;
+    private const UMUR_MAKSIMAL = 45;
+
+    private const TINGKAT_KEMAMPUAN = ['Sangat Baik', 'Baik', 'Cukup', 'Kurang', 'Sangat Kurang'];
+
+    /**
+     * Validasi sisi server untuk langkah 2 (data diri), 3 (orang tua), 4 (kemampuan), dan 5 (status beasiswa).
+     * Mengembalikan pesan kesalahan, atau null bila semua isian benar.
+     */
+    private function validasiLangkah(int $step, array $d, string $jalurNorm): ?string
+    {
+        $isi = static fn (string $k): string => trim((string) ($d[$k] ?? ''));
+
+        if ($step === 2) {
+            if (mb_strlen($isi('nama_lengkap')) < 3) {
+                return 'Nama lengkap wajib diisi (minimal 3 karakter).';
+            }
+            if (! in_array(strtoupper($isi('jenis_asrama')), ['PUTRA', 'PUTRI'], true)) {
+                return 'Jenis kelamin / asrama (Putra atau Putri) wajib dipilih.';
+            }
+            if ($jalurNorm === 'BARU' && $isi('jalur_masuk') === '') {
+                return 'Jalur masuk wajib dipilih. Jika memilih "Yang lain", tuliskan jalur masuk Anda.';
+            }
+            if ($isi('tempat_lahir') === '') {
+                return 'Tempat lahir wajib diisi.';
+            }
+            $tgl = \DateTime::createFromFormat('Y-m-d', $isi('tgl_lahir'));
+            if (! $tgl || $tgl->format('Y-m-d') !== $isi('tgl_lahir')) {
+                return 'Tanggal lahir wajib diisi dengan tanggal yang valid.';
+            }
+            $hariIniWaktu = \DateTime::createFromImmutable(\App\Libraries\Waktu::sekarang()->setTime(0, 0));
+            $umur = (int) $tgl->diff($hariIniWaktu)->format('%y');
+            if ($tgl > $hariIniWaktu || $umur < self::UMUR_MINIMAL || $umur > self::UMUR_MAKSIMAL) {
+                $paling_awal = (clone $hariIniWaktu)->modify('-' . (self::UMUR_MAKSIMAL + 1) . ' years +1 day')->format('d-m-Y');
+                $paling_akhir = (clone $hariIniWaktu)->modify('-' . self::UMUR_MINIMAL . ' years')->format('d-m-Y');
+                return 'Tanggal lahir tidak sesuai. Usia pendaftar harus ' . self::UMUR_MINIMAL . '-' . self::UMUR_MAKSIMAL
+                    . ' tahun (tanggal lahir antara ' . $paling_awal . ' dan ' . $paling_akhir . ').';
+            }
+            if (! in_array($isi('fakultas'), config('Fakultas')->daftar, true)) {
+                return 'Fakultas wajib dipilih dari daftar yang tersedia.';
+            }
+            if ($isi('program_studi') === '') {
+                return 'Program studi wajib diisi.';
+            }
+            if (! $this->nomorWaValid($isi('no_whatsapp'))) {
+                return 'Nomor WhatsApp tidak valid. Contoh: 081234567890.';
+            }
+            if ($isi('alamat_domisili') === '') {
+                return 'Alamat domisili wajib diisi.';
+            }
+            if ($jalurNorm === 'LAMA') {
+                if ($isi('nim') === '' || ! in_array((int) ($d['semester'] ?? 0), [3, 5], true)) {
+                    return 'Mahasantri Lama wajib mengisi NIM dan memilih semester 3 atau 5.';
+                }
+            }
+            $idPenggunaSesi = session()->get('id_pengguna') ? (int) session()->get('id_pengguna') : null;
+            $duplikat = $this->cekDuplikatAktif($d, $idPenggunaSesi);
+            if ($duplikat !== null) {
+                return $duplikat;
+            }
+        }
+
+        if ($step === 3) {
+            foreach (['nama_ayah' => 'Nama ayah', 'pekerjaan_ayah' => 'Pekerjaan ayah', 'nama_ibu' => 'Nama ibu', 'pekerjaan_ibu' => 'Pekerjaan ibu'] as $k => $label) {
+                if ($isi($k) === '') {
+                    return $label . ' wajib diisi.';
+                }
+            }
+            $samaAlamat = ! empty($d['sama_dengan_alamat_mahasantri']);
+            if (! $samaAlamat && $isi('alamat_orang_tua') === '') {
+                return 'Alamat orang tua / wali wajib diisi, atau centang "Alamat orang tua sama dengan alamat mahasantri".';
+            }
+            if (! $this->nomorWaValid($isi('no_whatsapp_wali'))) {
+                return 'Nomor WhatsApp orang tua / wali tidak valid. Contoh: 081234567890.';
+            }
+        }
+
+        if ($step === 4) {
+            foreach (['bahasa_arab' => 'Kemampuan Bahasa Arab', 'bahasa_inggris' => 'Kemampuan Bahasa Inggris', 'baca_alquran' => 'Kemampuan baca Al-Qur\'an'] as $k => $label) {
+                if (! in_array($isi($k), self::TINGKAT_KEMAMPUAN, true)) {
+                    return $label . ' wajib dipilih dari daftar.';
+                }
+            }
+            if ($isi('hafalan_alquran') === '') {
+                return 'Hafalan Al-Qur\'an wajib diisi (tulis "Belum ada" bila belum menghafal).';
+            }
+        }
+
+        // Status beasiswa dipilih bersama unggah berkas (langkah 5).
+        if ($step === 5) {
+            if (! in_array($isi('status_beasiswa'), ['Beasiswa', 'Non Beasiswa'], true)) {
+                return 'Status beasiswa wajib dipilih.';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * NIM dan nomor WhatsApp tidak boleh dipakai pendaftaran AKTIF milik akun lain
+     * (mengurangi pendaftar ganda/iseng). Pendaftaran batal atau data simulasi tidak dihitung.
+     */
+    private function cekDuplikatAktif(array $d, ?int $idPengguna): ?string
+    {
+        $nim = trim((string) ($d['nim'] ?? ''));
+        $wa  = preg_replace('/[\s\-().]/', '', (string) ($d['no_whatsapp'] ?? ''));
+        if ($nim === '' && $wa === '') {
+            return null;
+        }
+
+        $builder = \Config\Database::connect()->table('mahasantri m')
+            ->select('m.nim, m.no_whatsapp')
+            ->join('pendaftaran p', 'p.id_mahasantri = m.id_mahasantri')
+            ->whereIn('p.status_pendaftaran', ['TERDAFTAR', 'SLOT_TENTATIF', 'LUNAS', 'MUKIM_RESMI'])
+            ->where('p.is_simulasi', 0);
+        if ($idPengguna !== null) {
+            $builder->where('m.id_pengguna !=', $idPengguna);
+        }
+        $builder->groupStart();
+        if ($nim !== '') {
+            $builder->where('m.nim', $nim);
+        }
+        if ($wa !== '') {
+            $nim !== '' ? $builder->orWhere('m.no_whatsapp', $wa) : $builder->where('m.no_whatsapp', $wa);
+        }
+        $builder->groupEnd();
+
+        foreach ($builder->get()->getResultArray() as $row) {
+            if ($nim !== '' && (string) $row['nim'] === $nim) {
+                return 'NIM ini sudah dipakai oleh pendaftaran lain yang masih aktif.';
+            }
+            if ($wa !== '' && (string) $row['no_whatsapp'] === $wa) {
+                return 'Nomor WhatsApp ini sudah dipakai oleh pendaftaran lain yang masih aktif.';
+            }
+        }
+
+        return null;
+    }
+
+    private function nomorWaValid(string $nomor): bool
+    {
+        $bersih = preg_replace('/[\s\-().]/', '', $nomor) ?? '';
+
+        return (bool) preg_match('/^(\+62|62|0)8[1-9][0-9]{7,11}$/', $bersih);
     }
 
     private function prosesUnggahBerkas(string $jalurNorm, int $idPeriode, string $sessionFilesKey): array
@@ -406,17 +545,29 @@ class Pendaftaran extends BaseController
             $draft = [];
         }
 
+        // Batas pengiriman formulir per perangkat (alamat IP) per jam; atur lewat PENDAFTARAN_MAKS_PER_JAM di .env.
+        $maksPerJam = max(1, (int) env('PENDAFTARAN_MAKS_PER_JAM', 10));
+        if (service('throttler')->check('kirim_daftar_' . md5((string) $this->request->getIPAddress()), $maksPerJam, 3600) === false) {
+            return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=6')
+                ->with('error', 'Terlalu banyak percobaan pengiriman dari perangkat ini. Silakan coba lagi beberapa menit lagi.');
+        }
+
         $setuju = (int) ($this->request->getPost('setuju_pernyataan') ?? 0);
         if ($setuju !== 1) {
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=6')
                 ->with('error', 'Anda wajib mencentang pernyataan kebenaran data dan ketentuan sebelum mengirim pendaftaran.');
         }
 
-        $jenisAsrama = strtoupper(trim((string) ($draft['jenis_asrama'] ?? '')));
-        if (!in_array($jenisAsrama, ['PUTRA', 'PUTRI'], true)) {
-            return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=2')
-                ->with('error', 'Jenis kelamin / asrama (Putra atau Putri) wajib dipilih.');
+        // Validasi ulang semua langkah di server: draf di sesi tidak boleh dipercaya begitu saja.
+        foreach ([2, 3, 4, 5] as $langkahCek) {
+            $errorLangkah = $this->validasiLangkah($langkahCek, $draft, $jalurNorm);
+            if ($errorLangkah !== null) {
+                return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=' . $langkahCek)
+                    ->with('error', $errorLangkah);
+            }
         }
+
+        $jenisAsrama = strtoupper(trim((string) ($draft['jenis_asrama'] ?? '')));
 
         if (!$this->kuotaService->cekSlotTersedia($idPeriode, $jalurNorm, $jenisAsrama)) {
             $kuotaPenuh = $this->kuotaService->getSisaKuotaKategori($idPeriode, $jalurNorm, $jenisAsrama) <= 0;
@@ -439,17 +590,17 @@ class Pendaftaran extends BaseController
         }
 
         $db = \Config\Database::connect();
-        $now = date('Y-m-d H:i:s');
-        $batas24Jam = date('Y-m-d H:i:s', time() + 86400);
+        $now = \App\Libraries\Waktu::stempel();
+        $batas24Jam = date('Y-m-d H:i:s', \App\Libraries\Waktu::timestamp() + 86400);
 
         $loggedUserId = $session->get('id_pengguna') ? (int) $session->get('id_pengguna') : null;
         $email = $loggedUserId
             ? (string) $session->get('email')
             : strtolower(trim((string) ($draft['email'] ?? '')));
 
-        $passwordRaw = (string) ($session->get($sessionPwdKey) ?? '');
+        $passwordHash = (string) ($session->get($sessionPwdKey) ?? '');
 
-        if (!$loggedUserId && ($email === '' || strlen($passwordRaw) < 8)) {
+        if (!$loggedUserId && ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $passwordHash === '')) {
             return redirect()->to('pendaftaran/formulir/' . strtolower($jalurNorm) . '?step=1')
                 ->with('error', 'Email aktif dan kata sandi (minimal 8 karakter) wajib diisi pada Langkah 1.');
         }
@@ -477,7 +628,7 @@ class Pendaftaran extends BaseController
 
             $idPengguna = (int) $this->penggunaModel->insert([
                 'email' => $email,
-                'password_hash' => password_hash($passwordRaw, PASSWORD_DEFAULT),
+                'password_hash' => $passwordHash,
                 'peran' => 'MAHASANTRI',
                 'status_aktif' => 1,
                 'dibuat_pada' => $now,
@@ -494,14 +645,14 @@ class Pendaftaran extends BaseController
         $mhsPayload = [
             'id_pengguna' => $idPengguna,
             'nim' => $nimValue,
-            'nama_lengkap' => trim((string) ($draft['nama_lengkap'] ?? 'Calon Mahasantri')),
-            'tempat_lahir' => trim((string) ($draft['tempat_lahir'] ?? 'Surabaya')),
-            'tgl_lahir' => !empty($draft['tgl_lahir']) ? (string) $draft['tgl_lahir'] : '2007-01-01',
-            'alamat_domisili' => trim((string) ($draft['alamat_domisili'] ?? '-')),
-            'no_whatsapp' => trim((string) ($draft['no_whatsapp'] ?? '-')),
-            'fakultas' => trim((string) ($draft['fakultas'] ?? '-')),
-            'program_studi' => trim((string) ($draft['program_studi'] ?? '-')),
-            'jalur_masuk' => trim((string) ($draft['jalur_masuk'] ?? ($jalurNorm === 'LAMA' ? 'Mahasiswa Aktif UINSA' : 'SNBP/SNBT/Mandiri'))),
+            'nama_lengkap' => trim((string) $draft['nama_lengkap']),
+            'tempat_lahir' => trim((string) $draft['tempat_lahir']),
+            'tgl_lahir' => (string) $draft['tgl_lahir'],
+            'alamat_domisili' => trim((string) $draft['alamat_domisili']),
+            'no_whatsapp' => preg_replace('/[\s\-().]/', '', (string) $draft['no_whatsapp']),
+            'fakultas' => trim((string) $draft['fakultas']),
+            'program_studi' => trim((string) $draft['program_studi']),
+            'jalur_masuk' => $jalurNorm === 'LAMA' ? (trim((string) ($draft['jalur_masuk'] ?? '')) ?: 'Mahasiswa Aktif UINSA') : trim((string) $draft['jalur_masuk']),
             'semester' => $semesterValue,
             'pernah_mukim' => !empty($draft['pernah_mukim']) ? 1 : 0,
         ];
@@ -513,7 +664,9 @@ class Pendaftaran extends BaseController
             $idMahasantri = (int) $this->mahasantriModel->insert($mhsPayload);
         }
 
-        $noReg = 'REG-' . date('Y') . '-' . str_pad((string) random_int(10000, 99999), 5, '0', STR_PAD_LEFT);
+        do {
+            $noReg = 'REG-' . \App\Libraries\Waktu::sekarang()->format('Y') . '-' . str_pad((string) random_int(10000, 99999), 5, '0', STR_PAD_LEFT);
+        } while ($this->pendaftaranModel->where('nomor_registrasi', $noReg)->countAllResults() > 0);
         $biayaTotal = (float) ($periode['biaya_total'] ?? 8000000.00);
         $statusBeasiswaInput = strtolower(trim((string) ($draft['status_beasiswa'] ?? '')));
         $statusBeasiswa = in_array($statusBeasiswaInput, ['beasiswa', 'non beasiswa', 'non_beasiswa'], true)
@@ -540,21 +693,21 @@ class Pendaftaran extends BaseController
 
         $this->ortuModel->insert([
             'id_pendaftaran' => $idPendaftaran,
-            'nama_ayah' => trim((string) ($draft['nama_ayah'] ?? '-')),
-            'pekerjaan_ayah' => trim((string) ($draft['pekerjaan_ayah'] ?? '-')),
-            'nama_ibu' => trim((string) ($draft['nama_ibu'] ?? '-')),
-            'pekerjaan_ibu' => trim((string) ($draft['pekerjaan_ibu'] ?? '-')),
+            'nama_ayah' => trim((string) $draft['nama_ayah']),
+            'pekerjaan_ayah' => trim((string) $draft['pekerjaan_ayah']),
+            'nama_ibu' => trim((string) $draft['nama_ibu']),
+            'pekerjaan_ibu' => trim((string) $draft['pekerjaan_ibu']),
             'alamat_orang_tua' => $alamatOrtu,
             'sama_dengan_alamat_mahasantri' => !empty($draft['sama_dengan_alamat_mahasantri']) ? 1 : 0,
-            'no_whatsapp_wali' => trim((string) ($draft['no_whatsapp_wali'] ?? $mhsPayload['no_whatsapp'])),
+            'no_whatsapp_wali' => preg_replace('/[\s\-().]/', '', (string) $draft['no_whatsapp_wali']),
         ]);
 
         $this->kemampuanModel->insert([
             'id_pendaftaran' => $idPendaftaran,
-            'bahasa_arab' => trim((string) ($draft['bahasa_arab'] ?? 'Cukup')),
-            'bahasa_inggris' => trim((string) ($draft['bahasa_inggris'] ?? 'Cukup')),
-            'baca_alquran' => trim((string) ($draft['baca_alquran'] ?? 'Baik')),
-            'hafalan_alquran' => trim((string) ($draft['hafalan_alquran'] ?? 'Juz 30')),
+            'bahasa_arab' => trim((string) $draft['bahasa_arab']),
+            'bahasa_inggris' => trim((string) $draft['bahasa_inggris']),
+            'baca_alquran' => trim((string) $draft['baca_alquran']),
+            'hafalan_alquran' => trim((string) $draft['hafalan_alquran']),
             'prestasi' => trim((string) ($draft['prestasi'] ?? '')),
         ]);
 

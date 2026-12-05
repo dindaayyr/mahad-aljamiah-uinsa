@@ -181,7 +181,7 @@ $stepsMeta = [
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="tgl_lahir">Tanggal lahir *</label>
-                            <input type="date" id="tgl_lahir" name="tgl_lahir" value="<?= esc((string) ($d['tgl_lahir'] ?? '')) ?>" required class="form-control">
+                            <input type="date" id="tgl_lahir" name="tgl_lahir" min="<?= \App\Libraries\Waktu::sekarang()->modify('-46 years +1 day')->format('Y-m-d') ?>" max="<?= \App\Libraries\Waktu::sekarang()->modify('-15 years')->format('Y-m-d') ?>" value="<?= esc((string) ($d['tgl_lahir'] ?? '')) ?>" required class="form-control">
                         </div>
                     </div>
                     <div class="grid-2">

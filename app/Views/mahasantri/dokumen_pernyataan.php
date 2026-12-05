@@ -20,7 +20,7 @@ $statusLabel = [
     'TIDAK_MUKIM'   => 'Tidak Mukim',
 ][$statusPendaftaran] ?? $statusPendaftaran;
 
-$showWa = ! empty($pendaftaran['link_grup_wa']) && in_array($statusPendaftaran, ['SLOT_TENTATIF', 'LUNAS', 'MUKIM_RESMI'], true);
+$showWa = ! empty($pendaftaran['link_grup_wa']) && in_array($statusPendaftaran, ['LUNAS', 'MUKIM_RESMI'], true);
 ?>
 <!DOCTYPE html>
 <html lang="id">

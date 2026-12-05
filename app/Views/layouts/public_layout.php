@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="<?= base_url('assets/css/notifikasi.css') ?>">
 </head>
 <body>
+    <?= view('partials/banner_demo') ?>
     <?php
     $session = session();
     $isLoggedIn = (bool) $session->get('isLoggedIn');

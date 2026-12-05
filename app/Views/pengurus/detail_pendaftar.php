@@ -72,7 +72,7 @@
                     <p class="muted-sm"><?= esc((string) $b['nama_file']) ?> (<?= strtoupper((string) $b['format_file']) ?>, <?= (int) $b['ukuran_kb'] ?> KB)</p>
                     <span class="badge-status st-success"><?= esc((string) $b['status_validasi']) ?></span>
                     <div class="mt-12">
-                        <a href="<?= base_url((string) $b['path_file']) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline">Lihat / Buka Berkas</a>
+                        <a href="<?= base_url('pengurus/pendaftar/' . (int) $b['id_pendaftaran'] . '/berkas/' . (int) $b['id_berkas']) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline">Lihat / Buka Berkas</a>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -80,7 +80,7 @@
     </div>
 <?php elseif ($tabAktif === 'pembayaran'): ?>
     <div class="card-box">
-        <h3>Ringkasan & Riwayat Pembayaran VA BTN</h3>
+        <h3>Ringkasan & Riwayat Pembayaran VA BCA</h3>
         <p class="muted-sm mb-12">
             Nomor VA: <strong><?= esc((string) ($detail['nomor_va'] ?? '-')) ?></strong> •
             Terbayar: <strong>Rp <?= number_format($totalTerbayar, 0, ',', '.') ?></strong> •

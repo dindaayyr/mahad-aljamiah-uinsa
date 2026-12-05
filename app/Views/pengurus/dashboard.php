@@ -281,7 +281,7 @@ $exportQuery = http_build_query(array_filter([
                     <th>Nama / NIM</th>
                     <th>Jalur & Asrama</th>
                     <th>Prodi / Sem</th>
-                    <th>No. VA BTN</th>
+                    <th>No. VA</th>
                     <th>Tagihan</th>
                     <th>Status</th>
                     <th>Aksi</th>
@@ -324,10 +324,7 @@ $exportQuery = http_build_query(array_filter([
                             <td><span class="badge <?= esc($badge) ?>"><?= esc($stLabel) ?></span></td>
                             <td>
                                 <?php if ($st === 'LUNAS'): ?>
-                                    <form action="<?= site_url('pengurus/tetapkan-mukim/' . (int) $p['id_pendaftaran']) ?>" method="post" style="display:inline;">
-                                        <?= csrf_field() ?>
-                                        <button type="submit" class="btn btn-primary" style="padding:5px 10px;font-size:12px;">Tetapkan Mukim</button>
-                                    </form>
+                                    <span style="font-size:12px;color:var(--mahad-muted);">Otomatis saat periode ditutup</span>
                                 <?php else: ?>
                                     <span style="font-size:12px;color:var(--mahad-muted);">-</span>
                                 <?php endif; ?>

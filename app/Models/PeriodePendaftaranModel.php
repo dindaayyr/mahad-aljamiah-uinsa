@@ -32,7 +32,7 @@ class PeriodePendaftaranModel extends Model
 
     public function getPeriodeAktif(): ?array
     {
-        $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        $today = \App\Libraries\Waktu::hariIni();
         $row = $this->where('status_periode', 'DIBUKA')
             ->where('tgl_buka <=', $today)
             ->where('tgl_tutup >=', $today)
@@ -45,7 +45,7 @@ class PeriodePendaftaranModel extends Model
     public static function getStatusTampilan(array $periode, ?DateTimeImmutable $hariIni = null): string
     {
         $timezone = new DateTimeZone('Asia/Jakarta');
-        $today = ($hariIni ?? new DateTimeImmutable('now', $timezone))
+        $today = ($hariIni ?? \App\Libraries\Waktu::sekarang())
             ->setTimezone($timezone)
             ->format('Y-m-d');
         $mulai = (string) ($periode['tgl_buka'] ?? '');

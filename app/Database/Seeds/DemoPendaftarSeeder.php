@@ -299,7 +299,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Sains dan Teknologi',
                 'prodi'      => 'Sistem Informasi',
                 'jalur'      => 'SNBT',
-                'baca'       => 'SANGAT_BAIK',
+                'baca'       => 'Sangat Baik',
                 'hafalan'    => '3 Juz',
             ],
             // 2. MUKIM_RESMI - BARU, PUTRI, BEASISWA, DP + PELUNASAN
@@ -318,7 +318,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Tarbiyah dan Keguruan',
                 'prodi'      => 'Pendidikan Agama Islam',
                 'jalur'      => 'SPAN PTKIN',
-                'baca'       => 'BAIK',
+                'baca'       => 'Baik',
                 'hafalan'    => '2 Juz',
             ],
             // 3. MUKIM_RESMI - BARU, PUTRA, NON_BEASISWA, DP + PELUNASAN
@@ -337,7 +337,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Syariah dan Hukum',
                 'prodi'      => 'Hukum Keluarga Islam',
                 'jalur'      => 'UM PTKIN',
-                'baca'       => 'BAIK',
+                'baca'       => 'Baik',
                 'hafalan'    => '1 Juz',
             ],
             // 4. DIBATALKAN - BARU, PUTRA, NON_BEASISWA (Sistem 24 Jam)
@@ -356,7 +356,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Ekonomi dan Bisnis Islam',
                 'prodi'      => 'Ekonomi Syariah',
                 'jalur'      => 'MANDIRI',
-                'baca'       => 'CUKUP',
+                'baca'       => 'Cukup',
                 'hafalan'    => 'Juz 30',
             ],
             // 5. MUKIM_RESMI - BARU, PUTRI, NON_BEASISWA, LUNAS_PENUH
@@ -375,7 +375,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Adab dan Humaniora',
                 'prodi'      => 'Sastra Arab',
                 'jalur'      => 'SNBP',
-                'baca'       => 'SANGAT_BAIK',
+                'baca'       => 'Sangat Baik',
                 'hafalan'    => '5 Juz',
             ],
             // 6. MUKIM_RESMI - LAMA, PUTRA, NON_BEASISWA, LUNAS_PENUH
@@ -394,7 +394,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Ushuluddin dan Filsafat',
                 'prodi'      => 'Ilmu Al-Qur\'an dan Tafsir',
                 'jalur'      => 'Reguler (Lama)',
-                'baca'       => 'SANGAT_BAIK',
+                'baca'       => 'Sangat Baik',
                 'hafalan'    => '10 Juz',
             ],
             // 7. DIBATALKAN - BARU, PUTRI, NON_BEASISWA (Sistem H-3 lewat tenggat)
@@ -413,7 +413,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Psikologi dan Kesehatan',
                 'prodi'      => 'Psikologi',
                 'jalur'      => 'MANDIRI PRESTASI',
-                'baca'       => 'BAIK',
+                'baca'       => 'Baik',
                 'hafalan'    => '2 Juz',
             ],
             // 8. TIDAK_MUKIM - LAMA, PUTRI, NON_BEASISWA
@@ -432,7 +432,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Tarbiyah dan Keguruan',
                 'prodi'      => 'Pendidikan Bahasa Arab',
                 'jalur'      => 'Reguler (Lama)',
-                'baca'       => 'BAIK',
+                'baca'       => 'Baik',
                 'hafalan'    => '4 Juz',
             ],
             // 9. MUKIM_RESMI - LAMA, PUTRI, BEASISWA, DP + PELUNASAN
@@ -451,7 +451,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Syariah dan Hukum',
                 'prodi'      => 'Hukum Ekonomi Syariah',
                 'jalur'      => 'Reguler (Lama)',
-                'baca'       => 'SANGAT_BAIK',
+                'baca'       => 'Sangat Baik',
                 'hafalan'    => '6 Juz',
             ],
             // 10. DIBATALKAN - LAMA, PUTRA, NON_BEASISWA (Sistem 24 Jam)
@@ -470,7 +470,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Dakwah dan Komunikasi',
                 'prodi'      => 'Komunikasi dan Penyiaran Islam',
                 'jalur'      => 'Reguler (Lama)',
-                'baca'       => 'CUKUP',
+                'baca'       => 'Cukup',
                 'hafalan'    => '1 Juz',
             ],
             // 11. MUKIM_RESMI - BARU, PUTRA, NON_BEASISWA, DP + PELUNASAN
@@ -489,7 +489,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Sains dan Teknologi',
                 'prodi'      => 'Teknik Lingkungan',
                 'jalur'      => 'SNBT',
-                'baca'       => 'BAIK',
+                'baca'       => 'Baik',
                 'hafalan'    => '2 Juz',
             ],
             // 12. MUKIM_RESMI - BARU, PUTRI, NON_BEASISWA, LUNAS_PENUH
@@ -508,7 +508,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'   => 'Ekonomi dan Bisnis Islam',
                 'prodi'      => 'Perbankan Syariah',
                 'jalur'      => 'SPAN PTKIN',
-                'baca'       => 'BAIK',
+                'baca'       => 'Baik',
                 'hafalan'    => '3 Juz',
             ],
         ];
@@ -743,7 +743,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Sains dan Teknologi',
                 'prodi'        => 'Sistem Informasi',
                 'jalur'        => 'SNBT',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '1 Juz',
             ],
             // 14. TERDAFTAR - BARU, PUTRI, BEASISWA
@@ -761,7 +761,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Tarbiyah dan Keguruan',
                 'prodi'        => 'Manajemen Pendidikan Islam',
                 'jalur'        => 'SPAN PTKIN',
-                'baca'         => 'SANGAT_BAIK',
+                'baca'         => 'Sangat Baik',
                 'hafalan'      => '3 Juz',
             ],
             // 15. TERDAFTAR - BARU, PUTRI, NON_BEASISWA (dengan 1 transaksi MENUNGGU)
@@ -779,7 +779,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Ekonomi dan Bisnis Islam',
                 'prodi'        => 'Akuntansi Syariah',
                 'jalur'        => 'UM PTKIN',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '2 Juz',
             ],
             // 16. TERDAFTAR - LAMA, PUTRA, NON_BEASISWA
@@ -797,7 +797,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Ushuluddin dan Filsafat',
                 'prodi'        => 'Aqidah dan Filsafat Islam',
                 'jalur'        => 'Reguler (Lama)',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '4 Juz',
             ],
             // 17. TERDAFTAR - BARU, PUTRA, NON_BEASISWA
@@ -815,7 +815,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Syariah dan Hukum',
                 'prodi'        => 'Ilmu Hukum',
                 'jalur'        => 'MANDIRI',
-                'baca'         => 'CUKUP',
+                'baca'         => 'Cukup',
                 'hafalan'      => 'Juz 30',
             ],
             // 18. SLOT_TENTATIF - BARU, PUTRA, NON_BEASISWA
@@ -833,7 +833,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Sains dan Teknologi',
                 'prodi'        => 'Ilmu Kelautan',
                 'jalur'        => 'SNBT',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '1 Juz',
             ],
             // 19. SLOT_TENTATIF - BARU, PUTRI, NON_BEASISWA
@@ -851,7 +851,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Dakwah dan Komunikasi',
                 'prodi'        => 'Bimbingan dan Konseling Islam',
                 'jalur'        => 'SNBP',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '2 Juz',
             ],
             // 20. SLOT_TENTATIF - BARU, PUTRA, BEASISWA
@@ -869,7 +869,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Tarbiyah dan Keguruan',
                 'prodi'        => 'Pendidikan Agama Islam',
                 'jalur'        => 'SPAN PTKIN',
-                'baca'         => 'SANGAT_BAIK',
+                'baca'         => 'Sangat Baik',
                 'hafalan'      => '5 Juz',
             ],
             // 21. SLOT_TENTATIF - BARU, PUTRI, NON_BEASISWA
@@ -887,7 +887,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Psikologi dan Kesehatan',
                 'prodi'        => 'Psikologi',
                 'jalur'        => 'UM PTKIN',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '2 Juz',
             ],
             // 22. SLOT_TENTATIF - LAMA, PUTRA, NON_BEASISWA
@@ -905,7 +905,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Adab dan Humaniora',
                 'prodi'        => 'Sejarah Peradaban Islam',
                 'jalur'        => 'Reguler (Lama)',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '3 Juz',
             ],
             // 23. SLOT_TENTATIF - LAMA, PUTRI, BEASISWA
@@ -923,7 +923,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Syariah dan Hukum',
                 'prodi'        => 'Hukum Keluarga Islam',
                 'jalur'        => 'Reguler (Lama)',
-                'baca'         => 'SANGAT_BAIK',
+                'baca'         => 'Sangat Baik',
                 'hafalan'      => '6 Juz',
             ],
             // 24. LUNAS - BARU, PUTRA, NON_BEASISWA (1x Lunas Penuh)
@@ -941,7 +941,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Sains dan Teknologi',
                 'prodi'        => 'Sistem Informasi',
                 'jalur'        => 'SNBT',
-                'baca'         => 'SANGAT_BAIK',
+                'baca'         => 'Sangat Baik',
                 'hafalan'      => '3 Juz',
             ],
             // 25. LUNAS - BARU, PUTRI, NON_BEASISWA (2x Cicilan)
@@ -959,7 +959,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Tarbiyah dan Keguruan',
                 'prodi'        => 'Pendidikan Bahasa Arab',
                 'jalur'        => 'SPAN PTKIN',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '2 Juz',
             ],
             // 26. LUNAS - BARU, PUTRA, BEASISWA (1x Lunas Penuh)
@@ -977,7 +977,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Ekonomi dan Bisnis Islam',
                 'prodi'        => 'Perbankan Syariah',
                 'jalur'        => 'SNBP',
-                'baca'         => 'SANGAT_BAIK',
+                'baca'         => 'Sangat Baik',
                 'hafalan'      => '4 Juz',
             ],
             // 27. LUNAS - BARU, PUTRI, NON_BEASISWA (2x Cicilan)
@@ -995,7 +995,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Psikologi dan Kesehatan',
                 'prodi'        => 'Psikologi',
                 'jalur'        => 'MANDIRI',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '2 Juz',
             ],
             // 28. LUNAS - LAMA, PUTRA, NON_BEASISWA (1x Lunas Penuh)
@@ -1013,7 +1013,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Syariah dan Hukum',
                 'prodi'        => 'Hukum Ekonomi Syariah',
                 'jalur'        => 'Reguler (Lama)',
-                'baca'         => 'SANGAT_BAIK',
+                'baca'         => 'Sangat Baik',
                 'hafalan'      => '5 Juz',
             ],
             // 29. DIBATALKAN - BARU, PUTRI, BEASISWA (dengan 1 transaksi GAGAL)
@@ -1031,7 +1031,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Dakwah dan Komunikasi',
                 'prodi'        => 'Komunikasi dan Penyiaran Islam',
                 'jalur'        => 'UM PTKIN',
-                'baca'         => 'CUKUP',
+                'baca'         => 'Cukup',
                 'hafalan'      => 'Juz 30',
             ],
             // 30. DIBATALKAN - LAMA, PUTRI, NON_BEASISWA (dengan 1 transaksi KEDALUWARSA)
@@ -1049,7 +1049,7 @@ class DemoPendaftarSeeder extends Seeder
                 'fakultas'     => 'Adab dan Humaniora',
                 'prodi'        => 'Sastra Inggris',
                 'jalur'        => 'Reguler (Lama)',
-                'baca'         => 'BAIK',
+                'baca'         => 'Baik',
                 'hafalan'      => '1 Juz',
             ],
         ];

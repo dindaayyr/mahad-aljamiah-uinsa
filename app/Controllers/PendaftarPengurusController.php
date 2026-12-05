@@ -35,6 +35,7 @@ class PendaftarPengurusController extends BaseController
         $status    = strtoupper(trim((string) $this->request->getGet('status')));
         $asrama    = strtoupper(trim((string) $this->request->getGet('jenis_asrama')));
         $periodeId = (int) ($this->request->getGet('periode_id') ?: 0);
+        $tampilBatal24 = (int) $this->request->getGet('tampil_batal24') === 1;
         $perPage   = (int) ($this->request->getGet('per_page') ?: 8);
         $perPage   = in_array($perPage, [5, 8, 15, 25], true) ? $perPage : 8;
 
@@ -58,6 +59,11 @@ class PendaftarPengurusController extends BaseController
             ->join('mahasantri', 'mahasantri.id_mahasantri = pendaftaran.id_mahasantri', 'inner')
             ->join('periode_pendaftaran', 'periode_pendaftaran.id_periode = pendaftaran.id_periode', 'inner')
             ->where('pendaftaran.is_simulasi', 0);
+
+        // Batal otomatis 24 jam (tanpa pembayaran) disembunyikan kecuali diminta lewat filter.
+        if (! $tampilBatal24) {
+            $builder->where("pendaftaran.id_pendaftaran NOT IN (SELECT pb24.id_pendaftaran FROM pembatalan pb24 WHERE pb24.pemicu = 'SISTEM_24JAM')", null, false);
+        }
 
         if ($q !== '') {
             $builder->groupStart()
@@ -105,8 +111,55 @@ class PendaftarPengurusController extends BaseController
                 'status'       => $status,
                 'jenis_asrama' => $asrama,
                 'periode_id'   => $periodeId,
+                'tampil_batal24' => $tampilBatal24 ? 1 : 0,
             ],
         ]);
+    }
+
+    /**
+     * Mengirim berkas pendaftar ke Pengurus. Berkas unggahan asli disimpan di WRITEPATH
+     * (di luar public/), jadi tidak bisa dibuka lewat URL langsung.
+     */
+    public function berkas(int $idPendaftaran, int $idBerkas)
+    {
+        $berkas = $this->berkasModel
+            ->where('id_berkas', $idBerkas)
+            ->where('id_pendaftaran', $idPendaftaran)
+            ->first();
+
+        if (! $berkas) {
+            return redirect()->to('/pengurus/pendaftar/' . $idPendaftaran . '?tab=berkas')
+                ->with('error', 'Berkas tidak ditemukan.');
+        }
+
+        $path = str_replace('\\', '/', (string) $berkas['path_file']);
+        $absolut = false;
+        $baseAman = null;
+
+        if (str_starts_with($path, 'writable/uploads/')) {
+            $baseAman = realpath(WRITEPATH . 'uploads');
+            $absolut = realpath(WRITEPATH . substr($path, strlen('writable/')));
+        } elseif (str_starts_with($path, 'assets/uploads/')) {
+            $baseAman = realpath(FCPATH . 'assets/uploads');
+            $absolut = realpath(FCPATH . $path);
+        }
+
+        // Cegah akses di luar folder unggahan dan file yang tidak ada (mis. data demo hasil seeder).
+        if ($baseAman === false || $baseAman === null || $absolut === false
+            || ! str_starts_with($absolut, $baseAman . DIRECTORY_SEPARATOR) || ! is_file($absolut)) {
+            return redirect()->to('/pengurus/pendaftar/' . $idPendaftaran . '?tab=berkas')
+                ->with('error', 'File fisik berkas tidak ditemukan di server. Jika ini data demo hasil seeder, berkas memang tidak pernah diunggah.');
+        }
+
+        $ext = strtolower(pathinfo($absolut, PATHINFO_EXTENSION));
+        $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'pdf' => 'application/pdf'][$ext] ?? 'application/octet-stream';
+        $namaAman = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $berkas['nama_file']);
+
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Disposition', 'inline; filename="' . $namaAman . '"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setBody((string) file_get_contents($absolut));
     }
 
     public function detail(int $idPendaftaran)

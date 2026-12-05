@@ -56,7 +56,7 @@ class NotifikasiService
     public static function sisaHari(string $tglTenggat, ?\DateTimeImmutable $hariIni = null): int
     {
         $zona    = new \DateTimeZone('Asia/Jakarta');
-        $hariIni = ($hariIni ?? new \DateTimeImmutable('now', $zona))->setTime(0, 0);
+        $hariIni = ($hariIni ?? \App\Libraries\Waktu::sekarang())->setTime(0, 0);
         $tenggat = (new \DateTimeImmutable($tglTenggat, $zona))->setTime(0, 0);
 
         return (int) $hariIni->diff($tenggat)->format('%r%a');
