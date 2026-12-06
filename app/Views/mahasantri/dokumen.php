@@ -1,73 +1,102 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= esc($title ?? 'Dokumen Pendaftaran Mahasantri') ?></title>
-    <style>
-        body { font-family: Arial, sans-serif; color: #0f172a; margin: 28px; line-height: 1.5; }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 14px; margin-bottom: 20px; }
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: bold; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px; }
-        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
-        th { background: #f8fafc; width: 28%; }
-        .no-print { margin-bottom: 16px; }
-        @media print { .no-print { display: none; } body { margin: 12px; } }
-    </style>
-</head>
-<body>
-    <div class="no-print">
-        <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
-        <a href="<?= site_url('mahasantri/status') ?>" style="margin-left:10px;">Kembali ke Status</a>
-    </div>
+<?= $this->extend('layouts/public_layout') ?>
 
-    <?php $statusCode = strtoupper((string) ($pendaftaran['status_pendaftaran'] ?? 'TERDAFTAR')); $statusLabel = ['TERDAFTAR' => 'Terdaftar', 'SLOT_TENTATIF' => 'Slot Tentatif', 'LUNAS' => 'Lunas', 'MUKIM_RESMI' => 'Mukim Resmi', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_MUKIM' => 'Tidak Mukim'][$statusCode] ?? $statusCode; ?>
-    <div class="header">
+<?= $this->section('content') ?>
+<?php
+$bulanIndo = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$sekarang = \App\Libraries\Waktu::sekarang();
+$tglCetak = $sekarang->format('j') . ' ' . $bulanIndo[(int) $sekarang->format('n')] . ' ' . $sekarang->format('Y');
+
+$statusCode  = strtoupper((string) ($pendaftaran['status_pendaftaran'] ?? 'TERDAFTAR'));
+$statusLabel = ['TERDAFTAR' => 'Terdaftar', 'SLOT_TENTATIF' => 'Slot Tentatif', 'LUNAS' => 'Lunas', 'MUKIM_RESMI' => 'Mukim Resmi', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_MUKIM' => 'Tidak Mukim'][$statusCode] ?? $statusCode;
+$statusChip  = ['LUNAS' => '', 'MUKIM_RESMI' => '', 'SLOT_TENTATIF' => 'is-info', 'TERDAFTAR' => 'is-warn', 'DIBATALKAN' => 'is-bad', 'TIDAK_MUKIM' => 'is-bad'][$statusCode] ?? '';
+
+$skemaLabel = ['LUNAS' => 'Bayar Lunas', 'ANGSUR_2_KALI' => 'Angsuran 2 tahap'][(string) ($pendaftaran['skema_pembayaran'] ?? '')] ?? 'Belum dipilih';
+$totalTagihan = (float) ($pendaftaran['total_tagihan'] ?? 8000000);
+$terbayar     = (float) ($total_terverifikasi ?? 0);
+$sisa         = isset($sisa_tagihan) ? (float) $sisa_tagihan : max(0.0, $totalTagihan - $terbayar);
+$rp = static fn (float $n): string => 'Rp ' . number_format($n, 0, ',', '.');
+
+$namaBerkas = ['PASFOTO_3X4' => 'Pasfoto 3x4', 'BUKTI_UKT' => 'Bukti UKT', 'BUKTI_UKT_UINSA' => 'Bukti UKT UINSA'];
+?>
+<?= view('partials/dokumen_style') ?>
+
+<div class="doc-page">
+    <div class="doc-toolbar no-print">
         <div>
-            <h1 style="margin:0 0 4px;font-size:20px;">BUKTI PENDAFTARAN MAHASANTRI</h1>
-            <div style="font-size:13px;color:#475569;">Ma'had Al-Jami'ah UIN Sunan Ampel Surabaya — <?= esc($periode['nama_periode'] ?? 'Periode Aktif') ?></div>
+            <a href="<?= site_url('mahasantri/status-pembayaran') ?>" class="doc-back">&larr; Kembali ke Status &amp; Pembayaran</a>
+            <h1 class="doc-title">Bukti Pendaftaran</h1>
+            <p class="doc-sub">Cetak atau simpan sebagai PDF, lalu bawa saat check-in asrama bersama surat pernyataan, bukti pembayaran, dan pasfoto 3x4.</p>
         </div>
-        <div style="text-align:right;">
-            <span class="badge"><?= esc($statusLabel) ?></span>
-            <div style="font-size:13px;margin-top:6px;"><strong>No. Reg:</strong> <?= esc($pendaftaran['nomor_registrasi'] ?? '-') ?></div>
+        <div class="doc-actions">
+            <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
         </div>
     </div>
 
-    <table>
-        <tr><th>Nama Lengkap</th><td><?= esc($mahasantri['nama_lengkap'] ?? '-') ?></td></tr>
-        <tr><th>NIM / Semester</th><td><?= esc($mahasantri['nim'] ?? '-') ?> / Semester <?= esc($mahasantri['semester'] ?? '-') ?></td></tr>
-        <tr><th>Fakultas / Prodi</th><td><?= esc($mahasantri['fakultas'] ?? '-') ?> / <?= esc($mahasantri['program_studi'] ?? '-') ?></td></tr>
-        <tr><th>Jalur & Asrama</th><td><?= esc($pendaftaran['kategori_pendaftar'] ?? '-') ?> — <?= esc($pendaftaran['jenis_asrama'] ?? '-') ?></td></tr>
-        <tr><th>Metode Pembayaran</th><td>Midtrans Snap; metode pembayaran dipilih pada halaman Midtrans.</td></tr>
-        <tr><th>Total Tagihan / Terbayar</th><td>Rp <?= number_format((float) ($pendaftaran['total_tagihan'] ?? 8000000), 0, ',', '.') ?> / Rp <?= number_format((float) ($total_terverifikasi ?? 0), 0, ',', '.') ?></td></tr>
-        <tr><th>Orang Tua / Wali</th><td>Ayah: <?= esc($ortu['nama_ayah'] ?? '-') ?> • Ibu: <?= esc($ortu['nama_ibu'] ?? '-') ?> • WA: <?= esc($ortu['no_whatsapp_wali'] ?? '-') ?></td></tr>
-        <tr><th>Kemampuan</th><td>Arab: <?= esc($kemampuan['bahasa_arab'] ?? '-') ?>, Inggris: <?= esc($kemampuan['bahasa_inggris'] ?? '-') ?>, Baca Al-Qur'an: <?= esc($kemampuan['baca_alquran'] ?? '-') ?>, Hafalan: <?= esc($kemampuan['hafalan_alquran'] ?? '-') ?></td></tr>
-    </table>
+    <article class="doc-paper">
+        <div class="doc-kop">
+            <img src="<?= base_url('assets/img/logo-mahad.jpeg') ?>" alt="Logo Ma'had Al-Jami'ah">
+            <div>
+                <div class="doc-kop-title">PUSAT MA'HAD AL-JAMI'AH</div>
+                <div class="doc-kop-sub">UIN Sunan Ampel Surabaya</div>
+            </div>
+        </div>
 
-    <h3 style="font-size:15px;margin:0 0 8px;">Berkas Pendaftaran</h3>
-    <table>
-        <thead>
-            <tr>
-                <th style="width:auto;">Jenis Berkas</th>
-                <th style="width:auto;">Nama File</th>
-                <th style="width:auto;">Format / Ukuran</th>
-                <th style="width:auto;">Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if (empty($berkasList)): ?>
-                <tr><td colspan="4">Tidak ada berkas tercatat.</td></tr>
-            <?php else: ?>
-                <?php foreach ($berkasList as $b): ?>
-                    <tr>
-                        <td><?= esc($b['jenis_berkas']) ?></td>
-                        <td><?= esc($b['nama_file']) ?></td>
-                        <td><?= esc($b['format_file']) ?> (<?= (int) ($b['ukuran_kb'] ?? 0) ?> KB)</td>
-                        <td><?= esc($b['status_validasi']) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-            <?php endif; ?>
-        </tbody>
-    </table>
-</body>
-</html>
+        <h2 class="doc-heading">Bukti Pendaftaran Mahasantri</h2>
+        <div class="doc-meta">
+            <span><?= esc($periode['nama_periode'] ?? 'Periode Aktif') ?></span>
+            <span>&bull;</span>
+            <span>No. Reg: <strong style="color:var(--mahad-text);"><?= esc($pendaftaran['nomor_registrasi'] ?? '-') ?></strong></span>
+            <span class="doc-chip <?= esc($statusChip, 'attr') ?>"><?= esc($statusLabel) ?></span>
+        </div>
+
+        <div class="doc-section-title">Data Mahasantri</div>
+        <dl class="doc-grid">
+            <dt>Nama Lengkap</dt><dd><?= esc($mahasantri['nama_lengkap'] ?? '-') ?></dd>
+            <dt>NIM / Semester</dt><dd><?= esc(! empty($mahasantri['nim']) ? $mahasantri['nim'] : '-') ?> / Semester <?= esc($mahasantri['semester'] ?? '-') ?></dd>
+            <dt>Fakultas / Prodi</dt><dd><?= esc($mahasantri['fakultas'] ?? '-') ?> / <?= esc($mahasantri['program_studi'] ?? '-') ?></dd>
+            <dt>Jalur &amp; Asrama</dt><dd><?= esc($pendaftaran['kategori_pendaftar'] ?? '-') ?> &mdash; <?= esc($pendaftaran['jenis_asrama'] ?? '-') ?></dd>
+        </dl>
+
+        <div class="doc-section-title">Pembayaran</div>
+        <dl class="doc-grid">
+            <dt>Metode</dt><dd>Virtual Account BCA (melalui Midtrans)</dd>
+            <dt>Skema</dt><dd><?= esc($skemaLabel) ?></dd>
+            <dt>Total Tagihan</dt><dd><?= esc($rp($totalTagihan)) ?></dd>
+            <dt>Terbayar</dt><dd><?= esc($rp($terbayar)) ?></dd>
+            <dt>Sisa Tagihan</dt><dd><?= esc($rp($sisa)) ?></dd>
+        </dl>
+
+        <div class="doc-section-title">Orang Tua / Wali &amp; Kemampuan</div>
+        <dl class="doc-grid">
+            <dt>Orang Tua / Wali</dt><dd>Ayah: <?= esc($ortu['nama_ayah'] ?? '-') ?> &bull; Ibu: <?= esc($ortu['nama_ibu'] ?? '-') ?> &bull; WA: <?= esc($ortu['no_whatsapp_wali'] ?? '-') ?></dd>
+            <dt>Kemampuan</dt><dd>Arab: <?= esc($kemampuan['bahasa_arab'] ?? '-') ?>, Inggris: <?= esc($kemampuan['bahasa_inggris'] ?? '-') ?>, Baca Al-Qur'an: <?= esc($kemampuan['baca_alquran'] ?? '-') ?>, Hafalan: <?= esc($kemampuan['hafalan_alquran'] ?? '-') ?></dd>
+        </dl>
+
+        <div class="doc-section-title">Berkas Pendaftaran</div>
+        <table class="doc-table">
+            <thead>
+                <tr><th>Jenis Berkas</th><th>Nama File</th><th>Format / Ukuran</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                <?php if (empty($berkasList)): ?>
+                    <tr><td colspan="4">Tidak ada berkas tercatat.</td></tr>
+                <?php else: ?>
+                    <?php foreach ($berkasList as $b): ?>
+                        <tr>
+                            <td><?= esc($namaBerkas[(string) $b['jenis_berkas']] ?? ucwords(strtolower(str_replace('_', ' ', (string) $b['jenis_berkas'])))) ?></td>
+                            <td><?= esc($b['nama_file']) ?></td>
+                            <td><?= esc($b['format_file']) ?> (<?= (int) ($b['ukuran_kb'] ?? 0) ?> KB)</td>
+                            <td><?= esc(ucwords(strtolower(str_replace('_', ' ', (string) $b['status_validasi'])))) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+
+        <div class="doc-foot">
+            <span>Dokumen ini dibuat otomatis oleh sistem pendaftaran Ma'had Al-Jami'ah.</span>
+            <span>Dicetak: <?= esc($tglCetak) ?></span>
+        </div>
+    </article>
+</div>
+<?= $this->endSection() ?>

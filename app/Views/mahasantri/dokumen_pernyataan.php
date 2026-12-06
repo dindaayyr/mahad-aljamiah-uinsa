@@ -1,111 +1,95 @@
+<?= $this->extend('layouts/public_layout') ?>
+
+<?= $this->section('content') ?>
 <?php
-$bulanIndo = [
-    1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-    5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-];
-$tglHariIni = date('j') . ' ' . ($bulanIndo[(int) date('n')] ?? date('F')) . ' ' . date('Y');
+$bulanIndo = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$sekarang = \App\Libraries\Waktu::sekarang();
+$tglHariIni = $sekarang->format('j') . ' ' . $bulanIndo[(int) $sekarang->format('n')] . ' ' . $sekarang->format('Y');
 
 $namaWali = ! empty($ortu['nama_ayah'])
     ? (string) $ortu['nama_ayah']
     : (! empty($ortu['nama_ibu']) ? (string) $ortu['nama_ibu'] : '................................................');
 
 $statusPendaftaran = strtoupper((string) ($pendaftaran['status_pendaftaran'] ?? 'TERDAFTAR'));
-$statusLabel = [
-    'TERDAFTAR'     => 'Terdaftar',
-    'SLOT_TENTATIF' => 'Slot Tentatif',
-    'LUNAS'         => 'Lunas',
-    'MUKIM_RESMI'   => 'Mukim Resmi',
-    'DIBATALKAN'    => 'Dibatalkan',
-    'TIDAK_MUKIM'   => 'Tidak Mukim',
-][$statusPendaftaran] ?? $statusPendaftaran;
+$statusLabel = ['TERDAFTAR' => 'Terdaftar', 'SLOT_TENTATIF' => 'Slot Tentatif', 'LUNAS' => 'Lunas', 'MUKIM_RESMI' => 'Mukim Resmi', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_MUKIM' => 'Tidak Mukim'][$statusPendaftaran] ?? $statusPendaftaran;
+$statusChip  = ['LUNAS' => '', 'MUKIM_RESMI' => '', 'SLOT_TENTATIF' => 'is-info', 'TERDAFTAR' => 'is-warn', 'DIBATALKAN' => 'is-bad', 'TIDAK_MUKIM' => 'is-bad'][$statusPendaftaran] ?? '';
 
 $showWa = ! empty($pendaftaran['link_grup_wa']) && in_array($statusPendaftaran, ['LUNAS', 'MUKIM_RESMI'], true);
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= esc($title ?? 'Surat Pernyataan Mahasantri') ?></title>
-    <style>
-        body { font-family: Arial, sans-serif; color: #0f172a; margin: 28px; line-height: 1.5; font-size: 13px; }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 14px; margin-bottom: 18px; }
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: bold; }
-        table.identitas { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
-        table.identitas th, table.identitas td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
-        table.identitas th { background: #f8fafc; width: 28%; }
-        ol.butir-pernyataan { margin: 8px 0 16px 20px; padding: 0; font-size: 13px; }
-        ol.butir-pernyataan li { margin-bottom: 8px; text-align: justify; line-height: 1.5; }
-        .ttd-wrapper { display: flex; justify-content: space-between; margin-top: 20px; page-break-inside: avoid; }
-        .ttd-col { width: 45%; text-align: center; font-size: 13px; }
-        .meterai-box { width: 130px; height: 75px; border: 1px dashed #64748b; margin: 10px auto; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #64748b; text-align: center; line-height: 1.3; }
-        .ttd-space { height: 75px; margin: 10px auto; }
-        .no-print { margin-bottom: 16px; }
-        @media print {
-            .no-print { display: none; }
-            body { margin: 12px; }
-            @page { size: A4; margin: 15mm; }
-        }
-    </style>
-</head>
-<body>
-    <div class="no-print">
-        <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
-        <a href="<?= site_url('mahasantri/status') ?>" style="margin-left:10px;">Kembali ke Status</a>
-    </div>
+<?= view('partials/dokumen_style') ?>
 
-    <div class="header">
+<div class="doc-page">
+    <div class="doc-toolbar no-print">
         <div>
-            <h1 style="margin:0 0 4px;font-size:18px;">SURAT PERNYATAAN KESEDIAAN MENTAATI TATA TERTIB MA'HAD</h1>
-            <div style="font-size:13px;color:#475569;">Ma'had Al-Jami'ah UIN Sunan Ampel Surabaya — <?= esc($periode['nama_periode'] ?? 'Periode Aktif') ?></div>
+            <a href="<?= site_url('mahasantri/status-pembayaran') ?>" class="doc-back">&larr; Kembali ke Status &amp; Pembayaran</a>
+            <h1 class="doc-title">Surat Pernyataan</h1>
+            <p class="doc-sub">Cetak, tempel meterai Rp10.000, lalu tanda tangani bersama orang tua / wali. Bawa saat check-in asrama.</p>
         </div>
-        <div style="text-align:right;">
-            <span class="badge"><?= esc($statusLabel) ?></span>
-            <div style="font-size:13px;margin-top:6px;"><strong>No. Reg:</strong> <?= esc($pendaftaran['nomor_registrasi'] ?? '-') ?></div>
+        <div class="doc-actions">
+            <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
         </div>
     </div>
 
     <?php if ($showWa): ?>
-        <div style="margin-bottom:16px;padding:9px 12px;background:#ecfdf5;border:1px solid #059669;border-radius:6px;font-size:13px;color:#065f46;">
-            <strong>Tautan Grup WhatsApp Resmi Mahasantri:</strong>
-            <a href="<?= esc((string) $pendaftaran['link_grup_wa']) ?>" target="_blank" rel="noopener" style="color:#047857;font-weight:bold;margin-left:4px;word-break:break-all;"><?= esc((string) $pendaftaran['link_grup_wa']) ?></a>
+        <div class="doc-callout no-print">
+            <div>
+                <strong>Grup WhatsApp Resmi Mahasantri</strong>
+                Gabung untuk informasi check-in dan kegiatan Ma'had.
+            </div>
+            <a href="<?= esc((string) $pendaftaran['link_grup_wa'], 'attr') ?>" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Gabung Grup</a>
         </div>
     <?php endif; ?>
 
-    <p style="margin:0 0 10px;">Yang bertanda tangan di bawah ini:</p>
-
-    <table class="identitas">
-        <tr><th>Nama Lengkap</th><td><?= esc($mahasantri['nama_lengkap'] ?? '-') ?></td></tr>
-        <tr><th>NIM</th><td><?= esc(! empty($mahasantri['nim']) ? $mahasantri['nim'] : '-') ?></td></tr>
-        <tr><th>Fakultas / Program Studi</th><td><?= esc($mahasantri['fakultas'] ?? '-') ?> / <?= esc($mahasantri['program_studi'] ?? '-') ?></td></tr>
-        <tr><th>Nomor Registrasi</th><td><?= esc($pendaftaran['nomor_registrasi'] ?? '-') ?></td></tr>
-        <tr><th>Jalur & Asrama</th><td><?= esc($pendaftaran['kategori_pendaftar'] ?? '-') ?> — <?= esc($pendaftaran['jenis_asrama'] ?? '-') ?></td></tr>
-    </table>
-
-    <p style="margin:12px 0 6px;">Dengan ini menyatakan dengan penuh kesadaran dan tanpa paksaan dari pihak mana pun bahwa:</p>
-    <ol class="butir-pernyataan">
-        <li>Bersedia mematuhi seluruh tata tertib dan aktif mengikuti seluruh kegiatan kepesantrenan yang ditetapkan oleh Ma'had Al-Jami'ah UIN Sunan Ampel Surabaya.</li>
-        <li>Seluruh data dan berkas yang saya isi serta unggah pada sistem pendaftaran adalah benar, sah, dan dapat dipertanggungjawabkan secara hukum.</li>
-        <li>Memahami dan menyetujui bahwa seluruh pembayaran biaya ma'had yang telah masuk bersifat <em>non-refundable</em> (tidak dapat ditarik kembali atau dialihkan dengan alasan apa pun).</li>
-        <li>Bersedia menerima konsekuensi pembatalan status kepesertaan mahasantri serta sanksi lainnya sesuai ketentuan yang berlaku apabila saya melanggar pernyataan ini.</li>
-    </ol>
-
-    <p style="margin:10px 0 0;">Demikian surat pernyataan ini saya buat dengan sebenarnya untuk digunakan sebagaimana mestinya.</p>
-
-    <div class="ttd-wrapper">
-        <div class="ttd-col">
-            <div>Mengetahui,</div>
-            <div style="font-weight:bold;margin-top:2px;">Orang Tua / Wali</div>
-            <div class="ttd-space"></div>
-            <div>( <?= esc($namaWali) ?> )</div>
+    <article class="doc-paper">
+        <div class="doc-kop">
+            <img src="<?= base_url('assets/img/logo-mahad.jpeg') ?>" alt="Logo Ma'had Al-Jami'ah">
+            <div>
+                <div class="doc-kop-title">PUSAT MA'HAD AL-JAMI'AH</div>
+                <div class="doc-kop-sub">UIN Sunan Ampel Surabaya</div>
+            </div>
         </div>
-        <div class="ttd-col">
-            <div>Surabaya, <?= esc($tglHariIni) ?></div>
-            <div style="font-weight:bold;margin-top:2px;">Mahasantri yang Menyatakan,</div>
-            <div class="meterai-box">Meterai<br>Rp10.000</div>
-            <div>( <?= esc($mahasantri['nama_lengkap'] ?? 'Mahasantri') ?> )</div>
+
+        <h2 class="doc-heading">Surat Pernyataan Kesediaan<br>Mentaati Tata Tertib Ma'had</h2>
+        <div class="doc-meta">
+            <span><?= esc($periode['nama_periode'] ?? 'Periode Aktif') ?></span>
+            <span>&bull;</span>
+            <span>No. Reg: <strong style="color:var(--mahad-text);"><?= esc($pendaftaran['nomor_registrasi'] ?? '-') ?></strong></span>
+            <span class="doc-chip <?= esc($statusChip, 'attr') ?>"><?= esc($statusLabel) ?></span>
         </div>
-    </div>
-</body>
-</html>
+
+        <p style="margin:0 0 10px;">Yang bertanda tangan di bawah ini:</p>
+        <dl class="doc-grid">
+            <dt>Nama Lengkap</dt><dd><?= esc($mahasantri['nama_lengkap'] ?? '-') ?></dd>
+            <dt>NIM</dt><dd><?= esc(! empty($mahasantri['nim']) ? $mahasantri['nim'] : '-') ?></dd>
+            <dt>Fakultas / Program Studi</dt><dd><?= esc($mahasantri['fakultas'] ?? '-') ?> / <?= esc($mahasantri['program_studi'] ?? '-') ?></dd>
+            <dt>Nomor Registrasi</dt><dd><?= esc($pendaftaran['nomor_registrasi'] ?? '-') ?></dd>
+            <dt>Jalur &amp; Asrama</dt><dd><?= esc($pendaftaran['kategori_pendaftar'] ?? '-') ?> &mdash; <?= esc($pendaftaran['jenis_asrama'] ?? '-') ?></dd>
+        </dl>
+
+        <p style="margin:18px 0 4px;">Dengan ini menyatakan dengan penuh kesadaran dan tanpa paksaan dari pihak mana pun bahwa:</p>
+        <ol class="doc-list">
+            <li>Bersedia mematuhi seluruh tata tertib dan aktif mengikuti seluruh kegiatan kepesantrenan yang ditetapkan oleh Ma'had Al-Jami'ah UIN Sunan Ampel Surabaya.</li>
+            <li>Seluruh data dan berkas yang saya isi serta unggah pada sistem pendaftaran adalah benar, sah, dan dapat dipertanggungjawabkan secara hukum.</li>
+            <li>Memahami dan menyetujui bahwa seluruh pembayaran biaya ma'had yang telah masuk bersifat <em>non-refundable</em> (tidak dapat ditarik kembali atau dialihkan dengan alasan apa pun).</li>
+            <li>Bersedia menerima konsekuensi pembatalan status kepesertaan mahasantri serta sanksi lainnya sesuai ketentuan yang berlaku apabila saya melanggar pernyataan ini.</li>
+        </ol>
+
+        <p style="margin:0;">Demikian surat pernyataan ini saya buat dengan sebenarnya untuk digunakan sebagaimana mestinya.</p>
+
+        <div class="doc-ttd">
+            <div>
+                <div>Mengetahui,</div>
+                <div style="font-weight:700;margin-top:2px;">Orang Tua / Wali</div>
+                <div class="doc-ttd-space"></div>
+                <div>( <?= esc($namaWali) ?> )</div>
+            </div>
+            <div>
+                <div>Surabaya, <?= esc($tglHariIni) ?></div>
+                <div style="font-weight:700;margin-top:2px;">Mahasantri yang Menyatakan,</div>
+                <div class="doc-meterai">Meterai<br>Rp10.000</div>
+                <div>( <?= esc($mahasantri['nama_lengkap'] ?? 'Mahasantri') ?> )</div>
+            </div>
+        </div>
+    </article>
+</div>
+<?= $this->endSection() ?>

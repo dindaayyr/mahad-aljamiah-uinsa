@@ -22,8 +22,19 @@ class NotifikasiController extends BaseController
         $daftar = $this->notifikasi->daftar($idPengguna);
         $daftarSistem = $this->notifikasi->daftarSistem($idPengguna);
 
+        // Satu daftar gabungan, terbaru di atas dan terlama di bawah.
+        $semua = [];
+        foreach ($daftarSistem as $s) {
+            $semua[] = ['tipe' => 'sistem', 'waktu' => (string) $s['waktu_dibuat'], 'id' => (int) $s['id_notifikasi'], 'data' => $s];
+        }
+        foreach ($daftar as $n) {
+            $semua[] = ['tipe' => 'pengingat', 'waktu' => (string) $n['waktu_dibuat'], 'id' => (int) $n['id_notifikasi'], 'data' => $n];
+        }
+        usort($semua, static fn (array $a, array $b): int => [$b['waktu'], $b['id']] <=> [$a['waktu'], $a['id']]);
+
         return view('mahasantri/notifikasi', [
             'title'          => 'Notifikasi - Portal Mahasantri',
+            'semua'          => $semua,
             'daftar'         => $daftar,
             'daftarSistem'   => $daftarSistem,
             'belumDibaca'    => count(array_filter($daftar, static fn (array $n): bool => ! $n['sudah_dibaca'] && $n['aktif']))

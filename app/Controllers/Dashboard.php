@@ -28,7 +28,7 @@ class Dashboard extends BaseController
     {
         $db = \Config\Database::connect();
         $builder =$db->table('pendaftaran p')
-            ->select('p.*, m.nama_lengkap, m.nim, m.fakultas, m.program_studi, m.semester, m.no_whatsapp, m.pernah_mukim, pg.email, NULL AS nomor_va, NULL AS status_va', false)
+            ->select('p.*, m.nama_lengkap, m.nim, m.fakultas, m.program_studi, m.semester, m.no_whatsapp, m.pernah_mukim, pg.email, va.nomor_va AS nomor_va, va.status_va AS status_va', false)
             ->join('mahasantri m', 'm.id_mahasantri = p.id_mahasantri')
             ->join('pengguna pg', 'pg.id_pengguna = m.id_pengguna', 'left')
             ->join('virtual_account va', 'va.id_pendaftaran = p.id_pendaftaran', 'left')

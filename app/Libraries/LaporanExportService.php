@@ -107,7 +107,7 @@ class LaporanExportService
         $lines = [];
         $lines[] = $this->csvRow(['LAPORAN PENERIMAAN MAHASANTRI - MA\'HAD AL-JAMI\'AH UINSA']);
         $lines[] = $this->csvRow(['Periode', $judulPeriode]);
-        $lines[] = $this->csvRow(['Dicetak Pada', date('d M Y H:i') . ' WIB']);
+        $lines[] = $this->csvRow(['Dicetak Pada', \App\Libraries\Waktu::sekarang()->format('d M Y H:i') . ' WIB']);
         $lines[] = $this->csvRow(['Keterangan', 'Dana yang masuk merupakan penerimaan UIN Sunan Ampel Surabaya']);
         $lines[] = '';
         $lines[] = $this->csvRow(['Kategori', 'Kuota gabungan (termasuk simulasi)', 'Lunas (per periode terpilih)', 'Slot Tentatif (per periode terpilih)', 'Terisi', 'Sisa Kuota', 'Persentase Terisi', 'Dana Masuk (per periode terpilih) (Rp)']);
@@ -177,7 +177,7 @@ class LaporanExportService
         $danaLainnya    = number_format((float) ($ringkasan['dana_lainnya'] ?? 0), 0, ',', '.');
         $sisaTagihan    = number_format((float) ($ringkasan['sisa_tagihan'] ?? 0), 0, ',', '.');
         $periodeEsc     = htmlspecialchars($judulPeriode, ENT_QUOTES, 'UTF-8');
-        $waktuCetak     = date('d M Y, H:i') . ' WIB';
+        $waktuCetak     = \App\Libraries\Waktu::sekarang()->format('d M Y, H:i') . ' WIB';
 
         return <<<HTML
 <!DOCTYPE html>

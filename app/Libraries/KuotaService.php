@@ -107,18 +107,6 @@ class KuotaService
     public function sinkronkanPeriodeBerakhir(): int
     {
         $today = $this->tanggalHariIni();
-
-        // Pembayaran lunas yang baru masuk SETELAH periode ditutup (mis. VA 24 jam dari
-        // pendaftaran di hari terakhir) tidak boleh macet di LUNAS: pengesahan Mukim Resmi
-        // hanya berjalan satu kali saat periode ditutup, sehingga disusulkan di sini.
-        $this->db->query(
-            'UPDATE ' . $this->db->prefixTable('pendaftaran') . ' p '
-            . 'JOIN ' . $this->db->prefixTable('periode_pendaftaran') . ' pr ON pr.id_periode = p.id_periode '
-            . "SET p.status_pendaftaran = 'MUKIM_RESMI', p.waktu_mukim_resmi = ? "
-            . "WHERE p.status_pendaftaran = 'LUNAS' AND pr.status_periode = 'DITUTUP'",
-            [\App\Libraries\Waktu::stempel()]
-        );
-
         $expired = $this->periodeModel
             ->where('status_periode !=', 'DITUTUP')
             ->where('tgl_tutup <', $today)

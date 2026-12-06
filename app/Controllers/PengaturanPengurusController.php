@@ -230,6 +230,11 @@ class PengaturanPengurusController extends BaseController
         $tglTenggatPelunasan = trim((string) $this->request->getPost('tgl_tenggat_pelunasan'));
         $linkGrupWa = trim((string) ($this->request->getPost('link_grup_wa') ?? ''));
 
+        if ($linkGrupWa !== '' && (! filter_var($linkGrupWa, FILTER_VALIDATE_URL) || ! str_starts_with(strtolower($linkGrupWa), 'https://'))) {
+            return redirect()->to('/pengurus/pengaturan?periode_id=' . $idPeriode)
+                ->with('error', 'Tautan grup WhatsApp harus berupa alamat https:// yang valid.');
+        }
+
         // Validasi tanggal
         if ($tglBuka === '' || $tglTutup === '' || $tglBukaPembayaran === '' || $tglTutupPembayaran === '' || $tglTenggatPelunasan === '') {
             return redirect()->to('/pengurus/pengaturan?periode_id=' . $idPeriode)
@@ -244,6 +249,11 @@ class PengaturanPengurusController extends BaseController
         if ($tglTenggatPelunasan > $tglTutup) {
             return redirect()->to('/pengurus/pengaturan?periode_id=' . $idPeriode)
                 ->with('error', 'Batas pelunasan tidak boleh setelah tanggal tutup periode.');
+        }
+
+        if ($tglTenggatPelunasan < $tglBuka) {
+            return redirect()->to('/pengurus/pengaturan?periode_id=' . $idPeriode)
+                ->with('error', 'Batas pelunasan tidak boleh sebelum tanggal buka periode.');
         }
 
         // Pastikan Gelombang II tidak lebih awal dari Gelombang I
@@ -302,6 +312,19 @@ class PengaturanPengurusController extends BaseController
 
         if ($tahunAjaran === '' || $namaPeriode === '' || $tglBuka === '' || $tglTutup === '' || $tglTenggatPelunasan === '') {
             return redirect()->back()->withInput()->with('error', 'Data periode tidak lengkap.');
+        }
+
+        foreach ([$tglBuka, $tglTutup, $tglTenggatPelunasan] as $tglCek) {
+            $dtCek = \DateTime::createFromFormat('Y-m-d', $tglCek);
+            if (! $dtCek || $dtCek->format('Y-m-d') !== $tglCek) {
+                return redirect()->back()->withInput()->with('error', 'Format tanggal tidak valid.');
+            }
+        }
+        if ($tglBuka > $tglTutup) {
+            return redirect()->back()->withInput()->with('error', 'Tanggal buka tidak boleh setelah tanggal tutup.');
+        }
+        if ($tglTenggatPelunasan < $tglBuka || $tglTenggatPelunasan > $tglTutup) {
+            return redirect()->back()->withInput()->with('error', 'Batas pelunasan harus berada di antara tanggal buka dan tanggal tutup periode.');
         }
 
         // Tentukan gelombang ke berapa

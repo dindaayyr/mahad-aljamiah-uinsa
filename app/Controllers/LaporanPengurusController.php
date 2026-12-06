@@ -170,7 +170,7 @@ class LaporanPengurusController extends BaseController
             'periodes'     => $periodes,
             'periodeId'    => $periodeId,
             'judulPeriode' => $judulPeriode,
-            'waktuData'    => date('d M Y, H:i') . ' WIB',
+            'waktuData'    => \App\Libraries\Waktu::sekarang()->format('d M Y, H:i') . ' WIB',
             'rows'         => $dataLaporan['rows'],
             'ringkasan'    => $dataLaporan['ringkasan'],
         ]);

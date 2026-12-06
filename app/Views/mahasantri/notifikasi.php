@@ -28,9 +28,9 @@
             <p class="muted">Notifikasi pembayaran dan pengingat pelunasan akan tampil di sini.</p>
         </div>
     <?php else: ?>
-        <?php if (! empty($daftarSistem)): ?>
         <ol class="notif-feed">
-            <?php foreach ($daftarSistem as $s): ?>
+            <?php foreach ($semua as $item): ?>
+                <?php if ($item['tipe'] === 'sistem'): $s = $item['data']; ?>
                 <li class="notif-item lv-<?= esc((string) $s['level'], 'attr') ?><?= (int) $s['sudah_dibaca'] === 1 ? '' : ' is-unread' ?>">
                     <article class="notif-card">
                         <div class="notif-top">
@@ -52,12 +52,7 @@
                         <?php endif; ?>
                     </article>
                 </li>
-            <?php endforeach; ?>
-        </ol>
-        <?php endif; ?>
-        <?php if (! empty($daftar)): ?>
-        <ol class="notif-feed">
-            <?php foreach ($daftar as $n): ?>
+                <?php else: $n = $item['data']; ?>
                 <li class="notif-item lv-<?= esc($n['level'], 'attr') ?><?= $n['sudah_dibaca'] ? '' : ' is-unread' ?><?= $n['aktif'] ? '' : ' is-inactive' ?>">
                     <article class="notif-card">
                         <div class="notif-top">
@@ -89,9 +84,9 @@
                         <?php endif; ?>
                     </article>
                 </li>
+                <?php endif; ?>
             <?php endforeach; ?>
         </ol>
-        <?php endif; ?>
     <?php endif; ?>
     </div>
 

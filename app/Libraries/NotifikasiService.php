@@ -203,6 +203,8 @@ class NotifikasiService
     {
         return (int) $this->db->table('notifikasi_pengingat n')
             ->join('pendaftaran p', 'p.id_pendaftaran = n.id_pendaftaran')
+            ->join('periode_pendaftaran pr', 'pr.id_periode = p.id_periode')
+            ->where('n.tgl_tenggat = pr.tgl_tenggat_pelunasan', null, false)
             ->where('n.id_pengguna', $idPengguna)
             ->where('n.sudah_dibaca', 0)
             ->where('p.status_pendaftaran', 'SLOT_TENTATIF')
@@ -225,6 +227,9 @@ class NotifikasiService
                 false
             )
             ->join('pendaftaran p', 'p.id_pendaftaran = n.id_pendaftaran')
+            ->join('periode_pendaftaran pr', 'pr.id_periode = p.id_periode')
+            // Pengingat dari tenggat lama (setelah Pengurus mengubah jadwal) tidak ditampilkan.
+            ->where('n.tgl_tenggat = pr.tgl_tenggat_pelunasan', null, false)
             ->where('n.id_pengguna', $idPengguna)
             ->orderBy('n.tgl_pengingat', 'DESC')
             ->orderBy('n.id_notifikasi', 'DESC')
@@ -338,6 +343,7 @@ class NotifikasiService
 
         return [
             'id_notifikasi'    => (int) $row['id_notifikasi'],
+            'waktu_dibuat'     => (string) $row['waktu_dibuat'],
             'tahap'            => $tahap,
             'label'            => $label,
             'judul'            => $judul,

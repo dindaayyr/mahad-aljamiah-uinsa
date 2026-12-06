@@ -37,7 +37,7 @@ class Home extends BaseController
             'semuaPeriode'   => $semuaPeriode,
             'kuota'          => $ringkasanKuota,
             'kapasitasGedung'=> $kapasitasGedung,
-            'waktuUpdate'    => date('d M Y, H.i') . ' WIB',
+            'waktuUpdate'    => \App\Libraries\Waktu::sekarang()->format('d M Y, H.i') . ' WIB',
         ]);
     }
 }

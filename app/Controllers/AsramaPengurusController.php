@@ -668,7 +668,7 @@ class AsramaPengurusController extends BaseController
             'dok_surat_pernyataan'  => $dokPernyataan,
             'dok_bukti_pembayaran'  => $dokBayar,
             'dok_pasfoto'           => $dokFoto,
-            'waktu_checkin'         => (\App\Libraries\Waktu::sekarang())->format('Y-m-d H:i:s'),
+            'waktu_checkin'         => \App\Libraries\Waktu::sekarang()->format('Y-m-d H:i:s'),
         ];
 
         $hasil = $this->simpanPenempatanTransaksional(
@@ -866,7 +866,7 @@ class AsramaPengurusController extends BaseController
 
         if ($penempatanAktif) {
             $this->penempatanModel->update((int) $penempatanAktif['id_penempatan'], [
-                'tgl_keluar'        => (\App\Libraries\Waktu::sekarang())->format('Y-m-d'),
+                'tgl_keluar'        => \App\Libraries\Waktu::sekarang()->format('Y-m-d'),
                 'status_penempatan' => 'SELESAI',
                 'keterangan'        => 'Riwayat perpindahan kamar. ' . $keterangan,
             ]);
@@ -876,7 +876,7 @@ class AsramaPengurusController extends BaseController
             'id_pendaftaran'   => $idPendaftaran,
             'id_kamar'         => $idKamar,
             'id_pengurus'      => $idPengurus,
-            'tgl_masuk'        => (\App\Libraries\Waktu::sekarang())->format('Y-m-d'),
+            'tgl_masuk'        => \App\Libraries\Waktu::sekarang()->format('Y-m-d'),
             'tgl_keluar'       => null,
             'status_penempatan'=> 'AKTIF',
             'keterangan'       => $keterangan,

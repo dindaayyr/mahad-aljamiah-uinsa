@@ -36,7 +36,7 @@ class PendaftaranModel extends Model
     public function getDetailLengkap(int $idPendaftaran): ?array
     {
         $row = $this->db->table('pendaftaran p')
-            ->select('p.*, m.nama_lengkap, m.nim, m.tempat_lahir, m.tgl_lahir, m.alamat_domisili, m.no_whatsapp, m.fakultas, m.program_studi, m.jalur_masuk, m.semester, m.pernah_mukim, pg.email, pr.nama_periode, pr.biaya_total, pr.biaya_dp_minimal, pr.tgl_tutup, pr.tgl_tenggat_pelunasan, pr.link_grup_wa, va.id_va, va.status_va')
+            ->select('p.*, m.nama_lengkap, m.nim, m.tempat_lahir, m.tgl_lahir, m.alamat_domisili, m.no_whatsapp, m.fakultas, m.program_studi, m.jalur_masuk, m.semester, m.pernah_mukim, pg.email, pr.nama_periode, pr.biaya_total, pr.biaya_dp_minimal, pr.tgl_tutup, pr.tgl_tenggat_pelunasan, pr.link_grup_wa, va.id_va, va.status_va, va.nomor_va')
             ->join('mahasantri m', 'm.id_mahasantri = p.id_mahasantri', 'left')
             ->join('pengguna pg', 'pg.id_pengguna = m.id_pengguna', 'left')
             ->join('periode_pendaftaran pr', 'pr.id_periode = p.id_periode', 'left')
@@ -44,7 +44,7 @@ class PendaftaranModel extends Model
             ->where('p.id_pendaftaran', $idPendaftaran)
             ->get()->getRowArray();
 
-        if ($row) {
+        if ($row && ! isset($row['nomor_va'])) {
             $row['nomor_va'] = null;
         }
 
