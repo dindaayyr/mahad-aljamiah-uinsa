@@ -149,13 +149,13 @@ class DemoPendaftarSeeder extends Seeder
                             'id_callback'                => null,
                             'referensi_transaksi'        => $bayar['referensi_transaksi'],
                             'jenis_pembayaran'           => $bayar['jenis_pembayaran'],
-                            'kanal_pembayaran'           => 'MIDTRANS SNAP',
+                            'kanal_pembayaran'           => 'BTN Virtual Account',
                             'nominal'                    => $bayar['nominal'],
                             'status_pembayaran'          => $bayar['status_pembayaran'],
                             'alasan_penolakan'           => null,
                             'waktu_bayar'                => $bayar['waktu_bayar'],
                             'waktu_verifikasi'           => $bayar['waktu_verifikasi'],
-                            'gateway_provider'           => 'MIDTRANS',
+                            'gateway_provider'           => 'DOKU',
                             'gateway_provider_reference' => $bayar['gateway_provider_reference'],
                             'gateway_payment_method'     => $bayar['gateway_payment_method'],
                             'gateway_status'             => $bayar['gateway_status'],
@@ -550,7 +550,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'AKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
 
@@ -561,7 +561,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wBayar,
                     'waktu_verifikasi'           => $wBayar,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . '1'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . '1'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -579,7 +579,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'AKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
 
@@ -590,7 +590,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wDp,
                     'waktu_verifikasi'           => $wDp,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -602,7 +602,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wLunas,
                     'waktu_verifikasi'           => $wLunas,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'ln'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'ln'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -612,7 +612,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'NONAKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
                 $batalData = [
@@ -636,7 +636,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'NONAKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
 
@@ -647,7 +647,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wDp,
                     'waktu_verifikasi'           => $wDp,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -670,7 +670,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'NONAKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
             }
@@ -1086,7 +1086,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'AKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
             } elseif ($cfg['aksi'] === 'TERDAFTAR_MENUNGGU') {
@@ -1097,7 +1097,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'AKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
                 $pembayaranData[] = [
@@ -1107,7 +1107,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'MENUNGGU',
                     'waktu_bayar'                => $wBayar,
                     'waktu_verifikasi'           => null,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'mng'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'mng'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'pending',
                 ];
@@ -1120,7 +1120,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'AKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
                 $pembayaranData[] = [
@@ -1130,7 +1130,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wDp,
                     'waktu_verifikasi'           => $wDp,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -1144,7 +1144,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'AKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
                 $pembayaranData[] = [
@@ -1154,7 +1154,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wBayar,
                     'waktu_verifikasi'           => $wBayar,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'lns'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'lns'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -1171,7 +1171,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'AKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
                 $pembayaranData[] = [
@@ -1181,7 +1181,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wDp,
                     'waktu_verifikasi'           => $wDp,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'dp'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -1192,7 +1192,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'TERVERIFIKASI',
                     'waktu_bayar'                => $wLunas,
                     'waktu_verifikasi'           => $wLunas,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'ln'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'ln'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'settlement',
                 ];
@@ -1206,7 +1206,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'NONAKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
                 $pembayaranData[] = [
@@ -1216,7 +1216,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'GAGAL',
                     'waktu_bayar'                => $wBayar,
                     'waktu_verifikasi'           => null,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'ggl'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'ggl'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'deny',
                 ];
@@ -1239,7 +1239,7 @@ class DemoPendaftarSeeder extends Seeder
                     'bank'              => $bank,
                     'nomor_va'          => '98800' . sprintf('%011d', 90000 + $num),
                     'status_va'         => 'NONAKTIF',
-                    'referensi_gateway' => 'GW-MIDTRANS-' . strtoupper(substr(md5($noreg), 0, 8)),
+                    'referensi_gateway' => 'GW-DOKU-' . strtoupper(substr(md5($noreg), 0, 8)),
                     'waktu_terbit'      => $waktuDaftar,
                 ];
                 $pembayaranData[] = [
@@ -1249,7 +1249,7 @@ class DemoPendaftarSeeder extends Seeder
                     'status_pembayaran'          => 'KEDALUWARSA',
                     'waktu_bayar'                => $wBayar,
                     'waktu_verifikasi'           => null,
-                    'gateway_provider_reference' => 'MIDTRANS-' . strtoupper(substr(md5($noreg . 'exp'), 0, 10)),
+                    'gateway_provider_reference' => 'DOKU-' . strtoupper(substr(md5($noreg . 'exp'), 0, 10)),
                     'gateway_payment_method'     => $method,
                     'gateway_status'             => 'expire',
                 ];

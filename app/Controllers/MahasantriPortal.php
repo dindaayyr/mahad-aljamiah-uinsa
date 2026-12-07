@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\AuditService;
 use App\Libraries\KuotaService;
+use App\Libraries\NotifikasiService;
 use App\Libraries\PembayaranService;
 use App\Models\BerkasPendaftaranModel;
 use App\Models\DataOrangTuaModel;
@@ -285,6 +286,19 @@ class MahasantriPortal extends BaseController
             ['status_pendaftaran' => $statusSaatIni],
             ['status_pendaftaran' => 'DIBATALKAN', 'total_dibayar' => $totalDibayar, 'nominal_hangus' => $totalDibayar],
             $idPengguna > 0 ? $idPengguna : null
+        );
+
+        // Catat di halaman Notifikasi agar ada riwayat pembatalan (idempoten, tidak pernah melempar error).
+        $pesanBatal = $totalDibayar > 0
+            ? 'Anda membatalkan pendaftaran ini. Virtual Account dinonaktifkan dan dana Rp ' . number_format($totalDibayar, 0, ',', '.') . ' yang sudah masuk bersifat non-refundable.'
+            : 'Anda membatalkan pendaftaran ini. Virtual Account dinonaktifkan; belum ada dana yang masuk.';
+        (new NotifikasiService())->catat(
+            $idPendaftaran,
+            'DIBATALKAN_MANDIRI',
+            'MANDIRI-' . preg_replace('/\D/', '', $now),
+            'Pendaftaran Dibatalkan',
+            $pesanBatal,
+            'warning'
         );
 
         return redirect()->to('mahasantri/hasil-pembatalan')

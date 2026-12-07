@@ -5,7 +5,7 @@ namespace App\Controllers;
 use App\Libraries\AuditService;
 use App\Libraries\KuotaService;
 use App\Libraries\PembayaranService;
-use App\Libraries\MidtransPaymentService;
+use App\Libraries\DokuPaymentService;
 use App\Models\BerkasPendaftaranModel;
 use App\Models\MahasantriModel;
 use App\Models\PembatalanModel;
@@ -29,14 +29,14 @@ class PortalMahasantriController extends BaseController
 
     public function __construct()
     {
-        $this->mahasantriModel   = new MahasantriModel();
-        $this->pendaftaranModel  = new PendaftaranModel();
-        $this->pembayaranModel   = new PembayaranModel();
-        $this->berkasModel       = new BerkasPendaftaranModel();
-        $this->pembatalanModel   = new PembatalanModel();
-        $this->vaModel           = new VirtualAccountModel();
+        $this->mahasantriModel = new MahasantriModel();
+        $this->pendaftaranModel = new PendaftaranModel();
+        $this->pembayaranModel = new PembayaranModel();
+        $this->berkasModel = new BerkasPendaftaranModel();
+        $this->pembatalanModel = new PembatalanModel();
+        $this->vaModel = new VirtualAccountModel();
         $this->pembayaranService = new PembayaranService();
-        $this->auditService      = new AuditService();
+        $this->auditService = new AuditService();
     }
 
     public function index()
@@ -46,7 +46,7 @@ class PortalMahasantriController extends BaseController
 
         $idPengguna = (int) session()->get('id_pengguna');
         $mhs = $this->mahasantriModel->where('id_pengguna', $idPengguna)->first();
-        if (! $mhs) {
+        if (!$mhs) {
             return redirect()->to('pendaftaran/pilih-jalur')
                 ->with('info', 'Belum ada data pendaftaran yang tercatat pada akun ini. Silakan pilih jalur pendaftaran.');
         }
@@ -56,13 +56,13 @@ class PortalMahasantriController extends BaseController
             ->orderBy('id_pendaftaran', 'DESC')
             ->first();
 
-        if (! $rawDaftar) {
+        if (!$rawDaftar) {
             return redirect()->to('pendaftaran/pilih-jalur')
                 ->with('info', 'Belum ada data pendaftaran yang tercatat pada akun ini. Silakan pilih jalur pendaftaran.');
         }
 
         $this->sinkronkanStatus((int) $rawDaftar['id_pendaftaran'], false);
-        (new MidtransPaymentService())->expirePendingPayments((int) $rawDaftar['id_pendaftaran']);
+        (new DokuPaymentService())->expirePendingPayments((int) $rawDaftar['id_pendaftaran']);
         $pendaftaran = $this->pendaftaranModel->getDetailLengkap((int) $rawDaftar['id_pendaftaran']);
         $totalTerbayar = $this->pembayaranModel->getTotalTerverifikasiByPendaftaran((int) $rawDaftar['id_pendaftaran']);
         $sisaTagihan = max(0.0, (float) $rawDaftar['total_tagihan'] - $totalTerbayar);
@@ -73,14 +73,14 @@ class PortalMahasantriController extends BaseController
 
         $riwayatBayar = [];
         $finpayTx = null;
-        if (! empty($pendaftaran['id_va'])) {
+        if (!empty($pendaftaran['id_va'])) {
             $riwayatBayar = $this->pembayaranModel
                 ->where('id_va', (int) $pendaftaran['id_va'])
                 ->orderBy('waktu_bayar', 'DESC')
                 ->findAll();
             if ($riwayatBayar) {
                 foreach ($riwayatBayar as $payment) {
-                    if (($payment['gateway_provider'] ?? '') === 'MIDTRANS') {
+                    if (($payment['gateway_provider'] ?? '') === 'DOKU') {
                         $finpayTx = $payment;
                         break;
                     }
@@ -107,18 +107,18 @@ class PortalMahasantriController extends BaseController
         }
 
         return view('mahasantri/status_pembayaran', [
-            'title'            => 'Status & Riwayat Pembayaran - Portal Mahasantri',
-            'pendaftaran'      => $pendaftaran,
-            'riwayatBayar'     => $riwayatBayar,
-            'totalTerbayar'    => $totalTerbayar,
-            'sisaTagihan'      => $sisaTagihan,
-            'persenProgres'    => $persenProgres,
-            'berkasList'       => $berkasList,
-            'pembatalan'       => $pembatalan,
-            'tagihan'          => $tagihan,
+            'title' => 'Status & Riwayat Pembayaran - Portal Mahasantri',
+            'pendaftaran' => $pendaftaran,
+            'riwayatBayar' => $riwayatBayar,
+            'totalTerbayar' => $totalTerbayar,
+            'sisaTagihan' => $sisaTagihan,
+            'persenProgres' => $persenProgres,
+            'berkasList' => $berkasList,
+            'pembatalan' => $pembatalan,
+            'tagihan' => $tagihan,
             'angsuranTersedia' => $angsuranTersedia,
-            'bisaDaftarUlang'  => $bisaDaftarUlang,
-            'finpayTx'         => $finpayTx,
+            'bisaDaftarUlang' => $bisaDaftarUlang,
+            'finpayTx' => $finpayTx,
         ]);
     }
 
@@ -133,7 +133,7 @@ class PortalMahasantriController extends BaseController
                 ->first()
             : null;
 
-        if (! $pendaftaran) {
+        if (!$pendaftaran) {
             return redirect()->to('/mahasantri/status-pembayaran')
                 ->with('error', 'Pendaftaran tidak ditemukan pada akun ini.');
         }
@@ -147,7 +147,7 @@ class PortalMahasantriController extends BaseController
         return redirect()->to('/mahasantri/status-pembayaran')
             ->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
-    public function mulaiPembayaranMidtrans()
+    public function mulaiPembayaranDoku()
     {
         $idPengguna = (int) session()->get('id_pengguna');
         $mahasantri = $this->mahasantriModel->where('id_pengguna', $idPengguna)->first();
@@ -158,12 +158,12 @@ class PortalMahasantriController extends BaseController
                 ->first()
             : null;
 
-        if (! $registration) {
+        if (!$registration) {
             return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Pendaftaran tidak ditemukan pada akun ini.');
         }
 
-        $result = (new MidtransPaymentService())->createPayment((int) $registration['id_pendaftaran'], $idPengguna);
-        if (! empty($result['ok'])) {
+        $result = (new DokuPaymentService())->createPayment((int) $registration['id_pendaftaran'], $idPengguna);
+        if (!empty($result['ok'])) {
             return redirect()->to('/mahasantri/instruksi-va')
                 ->with(empty($result['existing']) ? 'success' : 'info', $result['message']);
         }
@@ -175,40 +175,40 @@ class PortalMahasantriController extends BaseController
     public function instruksiVa()
     {
         $registration = $this->pendaftaranTerbaru();
-        if (! $registration) {
+        if (!$registration) {
             return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Pendaftaran tidak ditemukan pada akun ini.');
         }
 
         $idPendaftaran = (int) $registration['id_pendaftaran'];
         $this->sinkronkanStatus($idPendaftaran, false);
-        (new MidtransPaymentService())->expirePendingPayments($idPendaftaran);
+        (new DokuPaymentService())->expirePendingPayments($idPendaftaran);
 
         $trx = \Config\Database::connect()->query(
             'SELECT pb.*, va.bank, va.nomor_va FROM pembayaran pb '
             . 'JOIN virtual_account va ON va.id_va = pb.id_va '
             . 'WHERE va.id_pendaftaran = ? AND pb.gateway_provider = ? AND pb.status_pembayaran = ? '
             . 'AND pb.gateway_payment_method = ? ORDER BY pb.id_pembayaran DESC LIMIT 1',
-            [$idPendaftaran, 'MIDTRANS', 'MENUNGGU', 'bank_transfer']
+            [$idPendaftaran, 'DOKU', 'MENUNGGU', 'bank_transfer']
         )->getRowArray();
 
-        if (! $trx || empty($trx['gateway_payment_code'])) {
+        if (!$trx || empty($trx['gateway_payment_code'])) {
             return redirect()->to('/mahasantri/status-pembayaran')
                 ->with('info', 'Tidak ada tagihan Virtual Account yang aktif. Jika Anda sudah membayar, status sudah diperbarui di halaman ini.');
         }
 
         return view('mahasantri/instruksi_va', [
-            'title'       => 'Instruksi Pembayaran - Portal Mahasantri',
-            'trx'         => $trx,
+            'title' => 'Instruksi Pembayaran - Portal Mahasantri',
+            'trx' => $trx,
             'pendaftaran' => $this->pendaftaranModel->getDetailLengkap($idPendaftaran),
-            'sisaDetik'   => max(0, strtotime((string) $trx['expired_at']) - time()),
+            'sisaDetik' => max(0, strtotime((string) $trx['expired_at']) - time()),
         ]);
     }
 
-    /** Tombol "Perbarui status pembayaran": tanya langsung ke Midtrans. */
+    /** Tombol "Perbarui status pembayaran": tanya langsung ke DOKU. */
     public function perbaruiStatus()
     {
         $registration = $this->pendaftaranTerbaru();
-        if (! $registration) {
+        if (!$registration) {
             return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Pendaftaran tidak ditemukan pada akun ini.');
         }
 
@@ -216,26 +216,26 @@ class PortalMahasantriController extends BaseController
         $tujuan = (string) $this->request->getPost('kembali') === 'instruksi' ? '/mahasantri/instruksi-va' : '/mahasantri/status-pembayaran';
 
         if ($hasil['dicek'] === 0 && $hasil['error'] !== null) {
-            return redirect()->to($tujuan)->with('error', 'Belum bisa menghubungi Midtrans: ' . $hasil['error']);
+            return redirect()->to($tujuan)->with('error', 'Belum bisa menghubungi DOKU: ' . $hasil['error']);
         }
         if ($hasil['dicek'] === 0) {
             return redirect()->to($tujuan)->with('info', 'Tidak ada transaksi yang sedang menunggu pembayaran.');
         }
-        if (! empty($hasil['pesan'])) {
-            return redirect()->to($tujuan)->with('error', 'Midtrans melaporkan status "' . ($hasil['status_midtrans'] ?? '-') . '", tetapi web menolaknya: ' . $hasil['pesan']);
+        if (!empty($hasil['pesan'])) {
+            return redirect()->to($tujuan)->with('error', 'DOKU melaporkan status "' . ($hasil['status_gateway'] ?? '-') . '", tetapi web menolaknya: ' . $hasil['pesan']);
         }
-        if (! empty($hasil['status_midtrans'])) {
-            return redirect()->to($tujuan)->with('info', 'Status transaksi di Midtrans: ' . $hasil['status_midtrans'] . '.');
+        if (!empty($hasil['status_gateway'])) {
+            return redirect()->to($tujuan)->with('info', 'Status transaksi di DOKU: ' . $hasil['status_gateway'] . '.');
         }
 
-        return redirect()->to($tujuan)->with('info', 'Status pembayaran sudah diperiksa ke Midtrans. Jika baru membayar dan status belum berubah, tunggu beberapa detik lalu coba lagi.');
+        return redirect()->to($tujuan)->with('info', 'Status pembayaran sudah diperiksa ke DOKU. Jika baru membayar dan status belum berubah, tunggu beberapa detik lalu coba lagi.');
     }
 
     /** Halaman hasil pembatalan (SDD 7.2). */
     public function hasilPembatalan()
     {
         $reg = $this->pendaftaranTerbaru();
-        if (! $reg || (string) $reg['status_pendaftaran'] !== 'DIBATALKAN') {
+        if (!$reg || (string) $reg['status_pendaftaran'] !== 'DIBATALKAN') {
             return redirect()->to('/mahasantri/status-pembayaran');
         }
 
@@ -248,10 +248,10 @@ class PortalMahasantriController extends BaseController
             && (int) ($reg['jumlah_daftar_ulang'] ?? 0) < self::MAKS_DAFTAR_ULANG;
 
         return view('mahasantri/hasil_pembatalan', [
-            'title'           => 'Hasil Pembatalan Pendaftaran',
-            'pendaftaran'     => $reg,
-            'pembatalan'      => $pembatalan,
-            'namaLengkap'     => (string) ($mhs['nama_lengkap'] ?? ''),
+            'title' => 'Hasil Pembatalan Pendaftaran',
+            'pendaftaran' => $reg,
+            'pembatalan' => $pembatalan,
+            'namaLengkap' => (string) ($mhs['nama_lengkap'] ?? ''),
             'bisaDaftarUlang' => $bisaDaftarUlang,
         ]);
     }
@@ -263,13 +263,13 @@ class PortalMahasantriController extends BaseController
     public function daftarUlang()
     {
         $reg = $this->pendaftaranTerbaru();
-        if (! $reg || (string) $reg['status_pendaftaran'] !== 'DIBATALKAN') {
+        if (!$reg || (string) $reg['status_pendaftaran'] !== 'DIBATALKAN') {
             return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Tidak ada pendaftaran batal yang dapat didaftarkan ulang.');
         }
 
         $idPendaftaran = (int) $reg['id_pendaftaran'];
         $pembatalan = $this->pembatalanModel->where('id_pendaftaran', $idPendaftaran)->first();
-        if (! $pembatalan || (string) $pembatalan['pemicu'] !== 'SISTEM_24JAM') {
+        if (!$pembatalan || (string) $pembatalan['pemicu'] !== 'SISTEM_24JAM') {
             return redirect()->to('/mahasantri/status-pembayaran')
                 ->with('error', 'Daftar ulang hanya tersedia untuk pendaftaran yang dibatalkan otomatis karena tidak membayar dalam 24 jam.');
         }
@@ -279,14 +279,14 @@ class PortalMahasantriController extends BaseController
 
         $kuota = new KuotaService();
         $periodeAktif = $kuota->getPeriodeAktif();
-        if (! $periodeAktif || (int) $periodeAktif['id_periode'] !== (int) $reg['id_periode']) {
+        if (!$periodeAktif || (int) $periodeAktif['id_periode'] !== (int) $reg['id_periode']) {
             return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Periode pendaftaran ini sudah tidak dibuka, daftar ulang tidak dapat dilakukan.');
         }
 
         $db = \Config\Database::connect();
         $db->transStart();
 
-        if (! $kuota->kunciSlotTersedia((int) $reg['id_periode'], (string) $reg['kategori_pendaftar'], (string) $reg['jenis_asrama'])) {
+        if (!$kuota->kunciSlotTersedia((int) $reg['id_periode'], (string) $reg['kategori_pendaftar'], (string) $reg['jenis_asrama'])) {
             $db->transRollback();
             return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Kuota untuk kategori Anda sedang penuh. Silakan coba lagi nanti.');
         }
@@ -319,7 +319,7 @@ class PortalMahasantriController extends BaseController
         );
         $db->transComplete();
 
-        if (! $db->transStatus()) {
+        if (!$db->transStatus()) {
             return redirect()->to('/mahasantri/status-pembayaran')->with('error', 'Daftar ulang gagal disimpan. Silakan coba lagi.');
         }
 
@@ -339,20 +339,20 @@ class PortalMahasantriController extends BaseController
             : null;
     }
 
-    /** Cek ke Midtrans; otomatis dibatasi satu kali per 10 detik kecuali dipaksa (tombol). */
+    /** Cek ke DOKU; otomatis dibatasi satu kali per 10 detik kecuali dipaksa (tombol). */
     private function sinkronkanStatus(int $idPendaftaran, bool $paksa): array
     {
         $kosong = ['dicek' => 0, 'diperbarui' => 0, 'error' => null];
-        $kunci = 'sync_midtrans_' . $idPendaftaran;
-        if (! $paksa && time() - (int) session()->get($kunci) < 10) {
+        $kunci = 'sync_doku_' . $idPendaftaran;
+        if (!$paksa && time() - (int) session()->get($kunci) < 10) {
             return $kosong;
         }
         session()->set($kunci, time());
 
         try {
-            return (new MidtransPaymentService())->syncStatus($idPendaftaran);
+            return (new DokuPaymentService())->syncStatus($idPendaftaran);
         } catch (\Throwable $e) {
-            log_message('error', 'Sinkron status Midtrans gagal: ' . $e->getMessage());
+            log_message('error', 'Sinkron status DOKU gagal: ' . $e->getMessage());
             $kosong['error'] = $e->getMessage();
 
             return $kosong;

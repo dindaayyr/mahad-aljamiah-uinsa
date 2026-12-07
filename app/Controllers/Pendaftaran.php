@@ -760,6 +760,6 @@ class Pendaftaran extends BaseController
         );
 
         return redirect()->to('mahasantri/status-pembayaran')
-            ->with('success', 'Pendaftaran berhasil dikirim. Pilih skema pembayaran untuk melanjutkan melalui Midtrans.');
+            ->with('success', 'Pendaftaran berhasil dikirim. Pilih skema pembayaran untuk melanjutkan melalui DOKU.');
     }
 }

@@ -108,14 +108,14 @@
     <div class="section-head">
         <span class="section-kicker">INFORMASI BIAYA</span>
         <h2>Biaya & Skema <span class="hl-yellow">Pembayaran</span></h2>
-        <p>Total biaya Rp 8.000.000 / tahun (Masa tinggal Agustus 2026 – Juni 2027) melalui Virtual Account BCA.</p>
+        <p>Total biaya Rp 8.000.000 / tahun (Masa tinggal Agustus 2026 – Juni 2027) melalui Virtual Account BTN.</p>
     </div>
 
     <div class="grid-2">
         <div class="card-box">
             <span class="badge-soft">Bayar Lunas</span>
             <h3>Rp 8.000.000</h3>
-            <p>Pembayaran penuh sekaligus melalui nomor Virtual Account BCA. Status langsung menjadi <strong>Lunas</strong> setelah transaksi terverifikasi otomatis.</p>
+            <p>Pembayaran penuh sekaligus melalui nomor Virtual Account BTN. Status langsung menjadi <strong>Lunas</strong> setelah transaksi terverifikasi otomatis.</p>
         </div>
         <div class="card-box">
             <span class="badge-soft">Angsur 2 Kali</span>
@@ -170,8 +170,8 @@
         <div class="step-card"><span>01</span><h3>Pilih Jalur & Akses Akun</h3><p>Pilih Mahasantri Baru atau Lama, lalu buat akses akun (email aktif & kata sandi) di Langkah 1.</p></div>
         <div class="step-card"><span>02</span><h3>Isi Formulir & Berkas</h3><p>Lengkapi data diri, orang tua/wali, kemampuan, serta unggah pasfoto (JPG) & bukti UKT (PDF) maks. 1 MB.</p></div>
         <div class="step-card"><span>03</span><h3>Tinjau & Kirim</h3><p>Periksa kembali seluruh ringkasan data dan setujui pernyataan sebelum mengirim pendaftaran.</p></div>
-        <div class="step-card"><span>04</span><h3>Buat Transaksi Midtrans</h3><p>Setelah memilih skema, transaksi dibuat melalui Midtrans dan Anda diarahkan ke halaman pembayaran.</p></div>
-        <div class="step-card"><span>05</span><h3>Pilih Metode & Bayar</h3><p>Pilih metode pembayaran yang tersedia di Midtrans; bayar sesuai tahap dan tenggat.</p></div>
+        <div class="step-card"><span>04</span><h3>Buat Virtual Account</h3><p>Setelah memilih skema, nomor Virtual Account BTN diterbitkan dan langsung ditampilkan di halaman status pembayaran.</p></div>
+        <div class="step-card"><span>05</span><h3>Bayar via Transfer</h3><p>Transfer ke nomor Virtual Account BTN sesuai nominal tahap dan sebelum tenggat.</p></div>
         <div class="step-card"><span>06</span><h3>Gabung WA & Check-In</h3><p>Setelah berstatus Mukim Resmi, ikuti jadwal check-in dan penempatan kamar sesuai jenis asrama.</p></div>
     </div>
 </section>
@@ -185,7 +185,7 @@
     <div class="faq-list">
         <details class="faq-item" open>
             <summary>Bagaimana status pembayaran diverifikasi?</summary>
-            <p>Verifikasi pembayaran dilakukan otomatis melalui callback payment gateway kanal Virtual Account BCA tanpa pencocokan laporan manual satu per satu.</p>
+            <p>Verifikasi pembayaran dilakukan otomatis melalui callback payment gateway kanal Virtual Account BTN tanpa pencocokan laporan manual satu per satu.</p>
         </details>
         <details class="faq-item">
             <summary>Apakah ada pengembalian dana (refund) jika membatalkan pendaftaran?</summary>

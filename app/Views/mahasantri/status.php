@@ -47,7 +47,7 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
     </div>
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="<?= site_url('mahasantri/instruksi-va') ?>" class="btn btn-outline">Instruksi VA BCA</a>
+        <a href="<?= site_url('mahasantri/instruksi-va') ?>" class="btn btn-outline">Instruksi VA BTN</a>
         <a href="<?= site_url('mahasantri/dokumen/bukti') ?>" target="_blank" class="btn btn-primary">Unduh Bukti Pendaftaran</a>
         <a href="<?= site_url('mahasantri/dokumen/pernyataan') ?>" target="_blank" class="btn btn-outline">Unduh Surat Pernyataan</a>
     </div>
@@ -90,8 +90,8 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
         <h2 style="margin:0 0 12px;font-size:17px;">Informasi Pembayaran</h2>
         <?php if ($vaRow): ?>
             <div style="font-size:13px;line-height:1.8;">
-                <div>Metode pembayaran dipilih pada halaman Midtrans setelah transaksi dibuat.</div>
-                <div>Nomor Virtual Account ditampilkan oleh Midtrans jika Anda memilih metode VA.</div>
+                <div>Pembayaran dilakukan melalui transfer Virtual Account BTN.</div>
+                <div>Nomor Virtual Account ditampilkan di halaman Status &amp; Pembayaran setelah Anda membuat VA.</div>
                 <div><strong>Batas Bayar Pertama (24 Jam):</strong> <?= ! empty($reg['batas_pembayaran_pertama']) ? esc(date('d M Y, H.i', strtotime((string) $reg['batas_pembayaran_pertama']))) . ' WIB' : '-' ?></div>
             </div>
         <?php else: ?>
@@ -131,7 +131,7 @@ $badgeClass = $badgeMap[$statusReg] ?? 'badge-neutral';
                         <tr>
                             <td><?= esc(date('d M Y, H.i', strtotime((string) ($row['waktu_bayar'] ?? 'now')))) ?> WIB</td>
                             <td><code><?= esc($row['referensi_transaksi'] ?? '-') ?></code></td>
-                            <td><?= esc($row['kanal_pembayaran'] ?? 'BCA VA') ?></td>
+                            <td><?= esc($row['kanal_pembayaran'] ?? 'BTN VA') ?></td>
                             <td><strong>Rp <?= number_format((float) ($row['nominal'] ?? 0), 0, ',', '.') ?></strong></td>
                             <td><span class="badge badge-success"><?= esc($row['status_pembayaran'] ?? 'TERVERIFIKASI') ?></span></td>
                         </tr>

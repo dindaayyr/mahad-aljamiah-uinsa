@@ -11,6 +11,9 @@ use CodeIgniter\Database\Seeder;
  *  - 1 akun Gelombang II (Lunas): Pembayaran Diterima + Lunas
  *  - 2 akun Gelombang II (Slot Tentatif): Pembayaran Diterima (DP); pengingat pelunasan muncul otomatis saat login
  *
+ *  - 1 akun batal otomatis 24 jam (SISTEM_24JAM) dan 1 akun batal mandiri oleh mahasantri (MAHASANTRI),
+ *    masing-masing dengan notifikasi pembatalannya
+ *
  * Aman dijalankan berulang (notifikasi tidak ganda). Menyetel ulang kata sandi akun yang dipilih.
  * Jalankan: php spark db:seed DemoAkunNotifikasiSeeder
  */
@@ -29,7 +32,9 @@ class DemoAkunNotifikasiSeeder extends Seeder
         $pilihan = array_merge(
             $this->ambil(1, 'MUKIM_RESMI', 2),
             $this->ambil(2, 'LUNAS', 1),
-            $this->ambil(2, 'SLOT_TENTATIF', 2)
+            $this->ambil(2, 'SLOT_TENTATIF', 2),
+            $this->ambilBatal('SISTEM_24JAM'),
+            $this->ambilBatal('MAHASANTRI')
         );
 
         if ($pilihan === []) {
@@ -47,7 +52,10 @@ class DemoAkunNotifikasiSeeder extends Seeder
                 ->update(['password_hash' => $hash, 'status_aktif' => 1]);
 
             $jumlah = $this->buatNotifikasiPembayaran($p);
-            if ((int) $p['gelombang_ke'] === 1) {
+            if (! empty($p['pemicu_batal'])) {
+                $jumlah += $this->buatNotifikasiBatal($p);
+            }
+            if ((int) $p['gelombang_ke'] === 1 && empty($p['pemicu_batal'])) {
                 $jumlah += $this->buatRiwayatPengingat($p);
             }
 
@@ -63,6 +71,67 @@ class DemoAkunNotifikasiSeeder extends Seeder
 
         CLI::write('Akun demo siap dipakai login:', 'green');
         CLI::table($tabel, ['Gelombang', 'Status', 'Nama', 'Email', 'Kata sandi', 'Notifikasi']);
+    }
+
+    /**
+     * Satu pendaftar berstatus DIBATALKAN dengan pemicu tertentu.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function ambilBatal(string $pemicu): array
+    {
+        $rows = $this->db->table('pendaftaran p')
+            ->select('p.id_pendaftaran, p.nomor_registrasi, p.skema_pembayaran, p.status_pendaftaran, p.waktu_lunas, pr.gelombang_ke, pr.tgl_tenggat_pelunasan, m.nama_lengkap, pg.id_pengguna, pg.email, pb.pemicu AS pemicu_batal, pb.total_dibayar, pb.waktu_pembatalan')
+            ->join('periode_pendaftaran pr', 'pr.id_periode = p.id_periode')
+            ->join('mahasantri m', 'm.id_mahasantri = p.id_mahasantri')
+            ->join('pengguna pg', 'pg.id_pengguna = m.id_pengguna')
+            ->join('pembatalan pb', 'pb.id_pendaftaran = p.id_pendaftaran')
+            ->where('p.status_pendaftaran', 'DIBATALKAN')
+            ->where('p.is_simulasi', 0)
+            ->where('pb.pemicu', $pemicu)
+            ->orderBy('p.id_pendaftaran', 'ASC')
+            ->limit(1)
+            ->get()
+            ->getResultArray();
+
+        return $rows;
+    }
+
+    /** Notifikasi pembatalan sesuai pemicu (otomatis 24 jam atau mandiri). */
+    private function buatNotifikasiBatal(array $p): int
+    {
+        $waktu = (string) ($p['waktu_pembatalan'] ?: date('Y-m-d H:i:s'));
+
+        if ($p['pemicu_batal'] === 'SISTEM_24JAM') {
+            return $this->sisip('notifikasi_sistem', [
+                'id_pengguna'    => (int) $p['id_pengguna'],
+                'id_pendaftaran' => (int) $p['id_pendaftaran'],
+                'jenis'          => 'DIBATALKAN_OTOMATIS',
+                'kunci'          => 'SISTEM_24JAM-demo',
+                'judul'          => 'Pendaftaran Dibatalkan Otomatis',
+                'pesan'          => 'Pembayaran pertama tidak masuk dalam 24 jam sejak mendaftar. Anda masih dapat Daftar Ulang satu kali dari halaman Status & Pembayaran selama periode masih dibuka.',
+                'level'          => 'danger',
+                'sudah_dibaca'   => 0,
+                'waktu_dibuat'   => $waktu,
+            ]);
+        }
+
+        $dibayar = (float) ($p['total_dibayar'] ?? 0);
+        $pesan   = $dibayar > 0
+            ? 'Anda membatalkan pendaftaran ini. Virtual Account dinonaktifkan dan dana Rp ' . number_format($dibayar, 0, ',', '.') . ' yang sudah masuk bersifat non-refundable.'
+            : 'Anda membatalkan pendaftaran ini. Virtual Account dinonaktifkan; belum ada dana yang masuk.';
+
+        return $this->sisip('notifikasi_sistem', [
+            'id_pengguna'    => (int) $p['id_pengguna'],
+            'id_pendaftaran' => (int) $p['id_pendaftaran'],
+            'jenis'          => 'DIBATALKAN_MANDIRI',
+            'kunci'          => 'MANDIRI-demo',
+            'judul'          => 'Pendaftaran Dibatalkan',
+            'pesan'          => $pesan,
+            'level'          => 'warning',
+            'sudah_dibaca'   => 0,
+            'waktu_dibuat'   => $waktu,
+        ]);
     }
 
     /** @return list<array<string,mixed>> */
@@ -107,7 +176,7 @@ class DemoAkunNotifikasiSeeder extends Seeder
                 'jenis'          => 'PEMBAYARAN_DITERIMA',
                 'kunci'          => (string) $b['id_pembayaran'],
                 'judul'          => 'Pembayaran Diterima',
-                'pesan'          => 'Pembayaran Rp ' . number_format((float) $b['nominal'], 0, ',', '.') . ' melalui Virtual Account BCA telah kami terima dan terverifikasi.',
+                'pesan'          => 'Pembayaran Rp ' . number_format((float) $b['nominal'], 0, ',', '.') . ' melalui Virtual Account BTN telah kami terima dan terverifikasi.',
                 'level'          => 'info',
                 'sudah_dibaca'   => 0,
                 'waktu_dibuat'   => $waktu,

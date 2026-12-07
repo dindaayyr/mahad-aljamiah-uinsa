@@ -63,7 +63,7 @@ $formatTanggal = static function ($tanggal): string {
 .hero-panel { position:relative; z-index:1; padding:24px; border-radius:18px; background:var(--landing-green-dark); color:#fff; box-shadow:0 22px 50px rgba(12,63,42,.18); }
 .hero-panel-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .hero-panel-label { margin:0 0 5px; color:#c9e6d1; font-size:12px; font-weight:600; }
-.hero-panel-title { margin:0; font-size:20px; font-weight:600; }
+.hero-panel-title { margin:0; font-size:20px; font-weight:600; color:#fff; }
 .period-pill { display:inline-flex; flex-shrink:0; padding:6px 9px; border:1px solid rgba(255,255,255,.2); border-radius:999px; background:rgba(255,255,255,.1); color:#e5f5e9; font-size:12px; font-weight:500; }
 .quota-row { margin:0 0 17px; }
 .quota-head { display:flex; justify-content:space-between; gap:12px; margin-bottom:7px; color:#e6f1e9; font-size:12px; }
@@ -122,7 +122,7 @@ $formatTanggal = static function ($tanggal): string {
 .faq-item[open] summary::after { content:"−"; }
 .faq-item p { max-width:740px; margin:0; padding:0 28px 18px 2px; color:var(--landing-muted); font-size:13px; line-height:1.75; }
 .landing-cta { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-top:72px; padding:26px 30px; border-radius:16px; background:var(--landing-green-dark); color:#fff; }
-.landing-cta h2 { margin:0 0 5px; font-size:20px; }
+.landing-cta h2 { margin:0 0 5px; font-size:20px; color:#fff; }
 .landing-cta p { margin:0; color:#d3e6d8; font-size:12px; }
 .landing-cta .btn-landing { flex-shrink:0; background:#fff; color:var(--landing-green-dark); }
 @media (max-width:960px) {
@@ -169,7 +169,7 @@ $formatTanggal = static function ($tanggal): string {
             </div>
             <div class="landing-proof" aria-label="Informasi pendaftaran">
                 <span><b class="proof-check" aria-hidden="true">✓</b> Pendaftaran online</span>
-                <span><b class="proof-check" aria-hidden="true">✓</b> Pembayaran Virtual Account BCA</span>
+                <span><b class="proof-check" aria-hidden="true">✓</b> Pembayaran Virtual Account BTN</span>
             </div>
         </div>
 
@@ -299,14 +299,14 @@ $formatTanggal = static function ($tanggal): string {
         <div class="section-heading">
             <span class="section-kicker">Informasi pembayaran</span>
             <h2 class="section-title" id="biaya-title">Biaya dan skema pembayaran</h2>
-            <p class="section-desc">Pembayaran dilakukan melalui Virtual Account BCA. Nilai biaya mengikuti periode pendaftaran aktif.</p>
+            <p class="section-desc">Pembayaran dilakukan melalui Virtual Account BTN. Nilai biaya mengikuti periode pendaftaran aktif.</p>
         </div>
         <div class="fee-grid">
             <article class="landing-card fee-card">
                 <span class="card-kicker">Bayar lunas</span>
                 <h3>Pembayaran satu kali</h3>
                 <div class="fee-amount">Rp <?= number_format($biayaTotal, 0, ',', '.') ?></div>
-                <p>Bayar seluruh biaya melalui nomor Virtual Account BCA yang diterbitkan setelah pendaftaran dikirim.</p>
+                <p>Bayar seluruh biaya melalui nomor Virtual Account BTN yang diterbitkan setelah pendaftaran dikirim.</p>
             </article>
             <article class="landing-card fee-card">
                 <span class="card-kicker">Angsur 2 tahap</span>
@@ -329,7 +329,7 @@ $formatTanggal = static function ($tanggal): string {
             <article class="step-card"><span class="step-number">02</span><h3>Buat akun &amp; isi formulir</h3><p>Masukkan email aktif dan lengkapi data pada formulir pendaftaran.</p></article>
             <article class="step-card"><span class="step-number">03</span><h3>Unggah dokumen</h3><p>Unggah pasfoto dan dokumen pendukung sesuai persyaratan jalur.</p></article>
             <article class="step-card"><span class="step-number">04</span><h3>Tinjau &amp; kirim</h3><p>Periksa kembali ringkasan isian sebelum mengirim pendaftaran.</p></article>
-            <article class="step-card"><span class="step-number">05</span><h3>Bayar melalui VA</h3><p>Gunakan nomor Virtual Account BCA yang muncul setelah pendaftaran dikirim.</p></article>
+            <article class="step-card"><span class="step-number">05</span><h3>Bayar melalui VA</h3><p>Gunakan nomor Virtual Account BTN yang muncul setelah pendaftaran dikirim.</p></article>
             <article class="step-card"><span class="step-number">06</span><h3>Pantau status</h3><p>Masuk ke akun untuk memeriksa status pendaftaran dan pembayaran.</p></article>
         </div>
     </section>
@@ -347,7 +347,7 @@ $formatTanggal = static function ($tanggal): string {
             </details>
             <details class="faq-item">
                 <summary>Bagaimana saya mendapatkan nomor Virtual Account?</summary>
-                <p>Nomor Virtual Account BCA ditampilkan setelah pendaftaran berhasil dikirim. Simpan nomor tersebut dan ikuti instruksi pembayaran yang tersedia.</p>
+                <p>Nomor Virtual Account BTN ditampilkan setelah pendaftaran berhasil dikirim. Simpan nomor tersebut dan ikuti instruksi pembayaran yang tersedia.</p>
             </details>
             <details class="faq-item">
                 <summary>Di mana saya bisa melihat status pendaftaran dan pembayaran?</summary>

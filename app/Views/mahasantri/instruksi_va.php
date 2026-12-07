@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <?php
 $nomorVa    = (string) $trx['gateway_payment_code'];
-$bank       = strtoupper((string) ($trx['bank'] ?? 'BCA'));
+$bank       = strtoupper((string) ($trx['bank'] ?? 'BTN'));
 $jenisLabel = [
     'LUNAS_PENUH' => 'Pembayaran Lunas',
     'DP_TENTATIF' => 'DP / Tahap 1',

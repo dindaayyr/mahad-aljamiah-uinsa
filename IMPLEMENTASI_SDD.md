@@ -9,7 +9,7 @@ Dokumen ini merangkum penyesuaian kode pada project CodeIgniter 4 terhadap SDD K
 - Login, lupa kata sandi, dan reset kata sandi.
 - Pemilihan jalur Mahasantri Baru/Lama.
 - Formulir enam langkah, penyimpanan draf, validasi NIM/semester Mahasantri Lama, serta validasi unggahan JPG/PDF maksimal 1 MB.
-- Midtrans Snap, tenggat 24 jam, pilihan bayar lunas/angsuran, status pembayaran, riwayat, dokumen, dan pembatalan dua tahap.
+- Virtual Account BTN lewat DOKU, status diputuskan dari Check Status API milik DOKU (bukan callback)
 
 ### Pengurus
 - Dashboard, data pendaftar, detail pendaftar, dan monitoring pembayaran.
@@ -24,7 +24,7 @@ Dokumen ini merangkum penyesuaian kode pada project CodeIgniter 4 terhadap SDD K
 - Callback pembayaran publik sekarang memakai verifikasi HMAC; signature yang hanya terisi tidak lagi dianggap valid.
 - Skema `LUNAS` dan `ANGSUR_2_KALI` disimpan pada pendaftaran. Tagihan aktif dihitung dari skema dan pembayaran berstatus `TERVERIFIKASI`: lunas Rp8.000.000; angsuran Rp5.000.000 lalu Rp3.000.000.
 - Callback mengunci pendaftaran saat memverifikasi transaksi, membatasi nominal sesuai tahap, mencegah pembayaran berlebih/DP ganda, dan idempoten terhadap referensi yang sudah terverifikasi.
-- Pembayaran pengguna diarahkan ke Midtrans Snap. Callback Midtrans diverifikasi dengan signature SHA-512 dan dicocokkan dengan order ID, nominal, tahap, skema, serta status transaksi; callback duplikat tidak memproses pembayaran dua kali.
+- Virtual Account BTN lewat DOKU, status diputuskan dari Check Status API milik DOKU (bukan callback)
 - Validasi pembayaran memeriksa VA aktif, batas pembayaran pertama 24 jam, tenggat pelunasan H-3, nominal tahap, dan status lunas. Pilihan angsuran ditutup saat memasuki tiga hari terakhir, sementara pendaftar yang telah memilih sebelum batas itu tetap mendapat jendela pembayaran pertama 24 jam.
 - Migration `2026-11-26-000005_AddPaymentPlanAndExpiryStatus` menambah kolom nullable `pendaftaran.skema_pembayaran` dan status transaksi `KEDALUWARSA` pada enum aktual. Migration sudah diterapkan tanpa reset database atau menghapus riwayat.
 - Nilai status beasiswa dipetakan ke enum database `BEASISWA` / `NON_BEASISWA`.
@@ -47,9 +47,9 @@ Pemeriksaan lokal: migration sampai versi `000009` sukses; flow transaksi MySQL 
 
 ## Batasan yang masih memerlukan konfigurasi eksternal
 
-- Transaksi Midtrans belum dapat diuji end-to-end sampai `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan URL callback HTTPS publik terdaftar/diisi pada merchant sandbox.
-- Status pembayaran diputuskan dari callback Midtrans yang signature-nya valid dan cocok dengan transaksi tersimpan. Redirect pengguna bukan bukti pembayaran.
-- Kolom gateway lama tetap dipertahankan sebagai histori database; Midtrans tetap menjadi integrasi pembayaran yang berjalan.
+- Transaksi DOKU diuji di sandbox DOKU. Status pembayaran diperbarui lewat Check Status API sehingga tidak memerlukan URL callback HTTPS publik; `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan kunci RSA harus terisi.
+- Virtual Account BTN lewat DOKU, status diputuskan dari Check Status API milik DOKU (bukan callback).
+- Kolom gateway lama tetap dipertahankan sebagai histori database, DOKU tetap menjadi integrasi pembayaran yang berjalan.
 - Email hanya dipakai untuk tautan atur ulang kata sandi dan membutuhkan konfigurasi SMTP institusi.
 
 ## Notifikasi pengingat pelunasan (dalam aplikasi)

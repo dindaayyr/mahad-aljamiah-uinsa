@@ -80,7 +80,7 @@
     </div>
 <?php elseif ($tabAktif === 'pembayaran'): ?>
     <div class="card-box">
-        <h3>Ringkasan & Riwayat Pembayaran VA BCA</h3>
+        <h3>Ringkasan & Riwayat Pembayaran VA BTN</h3>
         <p class="muted-sm mb-12">
             Nomor VA: <strong><?= esc((string) ($detail['nomor_va'] ?? '-')) ?></strong> •
             Terbayar: <strong>Rp <?= number_format($totalTerbayar, 0, ',', '.') ?></strong> •

@@ -42,11 +42,7 @@ class Filters extends BaseFilters
 
     public array $globals = [
         'before' => [
-            'csrf' => [
-                'except' => [
-                    'midtrans/callback',
-                ],
-            ],
+            'csrf' ,
         ],
         'after' => [],
     ];

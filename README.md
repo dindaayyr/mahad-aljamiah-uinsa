@@ -46,7 +46,7 @@ Akun contoh menggunakan hash password bawaan dari dump SQL. Segera ganti passwor
 - Pemilihan jalur Mahasantri Baru/Lama.
 - Formulir pendaftaran bertahap dengan penyimpanan draf dan unggah berkas.
 - Login, lupa password, dan reset password.
-- Instruksi pembayaran Midtrans Snap, status pembayaran, riwayat transaksi, dokumen, dan pembatalan dengan konfirmasi.
+- Instruksi pembayaran Virtual Account BTN (DOKU), status pembayaran, riwayat transaksi, dokumen, dan pembatalan dengan konfirmasi.
 - Notifikasi dalam aplikasi: ikon lonceng dan halaman pengingat pelunasan H-7, H-3, H-1, H-0.
 
 ### Pengurus
@@ -59,11 +59,16 @@ Akun contoh menggunakan hash password bawaan dari dump SQL. Segera ganti passwor
 - Pengaturan periode dan kuota.
 - Audit Trail.
 
-## Konfigurasi Midtrans
+## Konfigurasi DOKU
 
-Pembayaran menggunakan Midtrans Snap yang sudah terintegrasi. Isi `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_IS_PRODUCTION` di `.env` dengan kredensial dari administrator/merchant Midtrans; jangan menyimpan kredensial tersebut di repository. Daftarkan callback publik HTTPS `/midtrans/callback` pada dashboard Midtrans. Redirect setelah pembayaran bukan bukti transaksi berhasil: status pembayaran diperbarui hanya sesudah callback Midtrans tervalidasi.
+Pembayaran memakai DOKU Virtual Account BTN (SNAP). Isi variabel berikut di `.env`:
+`DOKU_IS_PRODUCTION`, `DOKU_BASE_URL`, `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`,
+`DOKU_PRIVATE_KEY_PATH`, dan `DOKU_PARTNER_SERVICE_ID`.
 
-Nomor Virtual Account ditentukan oleh kanal pembayaran yang dipilih pada Midtrans Snap. Aplikasi tidak membuat nomor VA lokal; bila nomor VA belum dikembalikan dan tersimpan pada `virtual_account.nomor_va`, pendaftar diarahkan ke instruksi pembayaran pada halaman Status & Pembayaran.
+Buat pasangan kunci RSA 2048, simpan private key di `writable/keys/` (jangan di-commit),
+lalu daftarkan public key di dashboard DOKU (Settings > API Keys > Merchant Public Key).
+Nomor VA diterbitkan oleh DOKU. Status pembayaran dicek ke DOKU lewat Check Status API
+saat halaman status dibuka atau tombol "Perbarui status pembayaran" ditekan.
 
 ## Notifikasi pengingat pelunasan (dalam aplikasi)
 

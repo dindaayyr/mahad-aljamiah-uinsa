@@ -88,8 +88,8 @@ $stepsMeta = [
             <strong style="color:var(--mahad-text);display:block;margin-bottom:6px;">Ketentuan Singkat</strong>
             <div style="margin-bottom:6px;">• Pasfoto 3x4 (JPG/JPEG, maks. 1 MB) & bukti UKT/diterima UINSA (PDF, maks.
                 1 MB).</div>
-            <div style="margin-bottom:6px;">• Setelah memilih skema, Anda dapat melanjutkan pembayaran melalui Midtrans
-                dan memilih kanal yang tersedia untuk merchant.</div>
+            <div style="margin-bottom:6px;">• Setelah memilih skema, Anda dapat melanjutkan pembayaran melalui
+                Virtual Account BTN yang diterbitkan DOKU.</div>
             <div>• Kuota Putra (150) & Putri (150) dihitung terpisah.</div>
         </div>
     </div>

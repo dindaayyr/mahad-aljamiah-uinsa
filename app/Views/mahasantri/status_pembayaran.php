@@ -46,7 +46,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
         <div class="card-metric">
             <small class="muted">SUDAH DIBAYAR</small>
             <div class="metric-big text-green">Rp <?= number_format($totalTerbayar, 0, ',', '.') ?></div>
-            <p class="metric-sub">Terverifikasi otomatis VA BCA</p>
+            <p class="metric-sub">Terverifikasi otomatis VA BTN</p>
         </div>
         <div class="card-metric">
             <small class="muted">SISA TAGIHAN</small>
@@ -71,8 +71,8 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
     }
     $finpayTx = is_array($finpayTx ?? null) ? $finpayTx : null;
     $finpayMenunggu = $finpayTx && ($finpayTx['status_pembayaran'] ?? '') === 'MENUNGGU';
-    $isMidtrans = $finpayTx && ($finpayTx['gateway_provider'] ?? '') === 'MIDTRANS';
-    $providerLabel = 'Midtrans';
+    $isDoku = $finpayTx && ($finpayTx['gateway_provider'] ?? '') === 'DOKU';
+    $providerLabel = 'DOKU';
     $skemaLabel = $skemaTersimpan === 'ANGSUR_2_KALI' ? 'Angsur 2 Kali' : ($skemaTersimpan === 'LUNAS' ? 'Bayar Lunas' : 'Belum dipilih');
     $statusTagihan = $sisaTagihan <= 0
         ? 'LUNAS'
@@ -145,22 +145,22 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-outline">Perbarui status pembayaran</button>
                 </form>
-                <div class="alert-box alert-warning mt-12">Status pembayaran hanya berubah setelah pembayaran Anda terverifikasi oleh server melalui Midtrans.</div>
+                <div class="alert-box alert-warning mt-12">Status pembayaran hanya berubah setelah pembayaran Anda terverifikasi oleh server melalui DOKU.</div>
             <?php elseif ($nominalSekarang > 0 && ! $transaksiMenunggu && in_array($pendaftaran['status_pendaftaran'], ['TERDAFTAR', 'SLOT_TENTATIF'], true)): ?>
-                <form action="<?= site_url('mahasantri/pembayaran/midtrans') ?>" method="post">
+                <form action="<?= site_url('mahasantri/pembayaran/doku') ?>" method="post">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-primary">Buat Virtual Account BCA</button>
+                    <button type="submit" class="btn btn-primary">Buat Virtual Account BTN</button>
                 </form>
             <?php elseif ($transaksiMenunggu): ?>
                 <div class="alert-box alert-warning">Transaksi sebelumnya masih menunggu verifikasi. Hubungi Pengurus bila transaksi berasal dari metode/provider lama atau status belum diperbarui.</div>
             <?php endif; ?>
-            <p class="muted-sm mt-12">Pembayaran melalui Virtual Account BCA. Nomor VA langsung ditampilkan di halaman ini setelah Anda menekan tombol di atas.</p>
+            <p class="muted-sm mt-12">Pembayaran melalui Virtual Account BTN. Nomor VA langsung ditampilkan di halaman ini setelah Anda menekan tombol di atas.</p>
         </div>
     <?php endif; ?>
 
     <div class="grid-2">
         <div class="card-box">
-            <h3>Detail Transaksi <?= esc($providerLabel ?? 'Midtrans') ?></h3>
+            <h3>Detail Transaksi <?= esc($providerLabel ?? 'DOKU') ?></h3>
             <?php if ($finpayTx): ?>
                 <div class="payment-order-details">
                     <div><small class="muted-sm">Nama calon mahasantri</small><br><strong><?= esc((string) $pendaftaran['nama_lengkap']) ?></strong></div>
@@ -174,7 +174,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
                     <a class="btn btn-outline mt-16" href="<?= site_url('mahasantri/instruksi-va') ?>">Buka Instruksi Pembayaran</a>
                 <?php endif; ?>
             <?php else: ?>
-                <p class="muted-sm">Detail transaksi dan nomor Virtual Account BCA tersedia setelah Anda membuat VA.</p>
+                <p class="muted-sm">Detail transaksi dan nomor Virtual Account BTN tersedia setelah Anda membuat VA.</p>
             <?php endif; ?>
 
             <?php if (! in_array($pendaftaran['status_pendaftaran'], ['DIBATALKAN', 'TIDAK_MUKIM', 'MUKIM_RESMI'], true)): ?>
@@ -215,7 +215,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
             <ul class="clean-list">
                 <li>Bukti pendaftaran online tercetak</li>
                 <li>Surat pernyataan bermeterai Rp 10.000 bertanda tangan mahasantri & wali</li>
-                <li>Bukti pembayaran sah transaksi VA BCA</li>
+                <li>Bukti pembayaran sah transaksi VA BTN</li>
                 <li>Pasfoto resmi 3x4 (2 lembar)</li>
             </ul>
         </div>
@@ -276,7 +276,7 @@ $tanggalTenggat = ! empty($pendaftaran['tgl_tenggat_pelunasan'] ?? null)
                 <ul class="warning-list">
                     <li>Keputusan ini <strong>bersifat final</strong> dan pendaftaran tidak dapat dipulihkan kembali.</li>
                     <li>Slot pendaftaran akan <strong>seketika dilepas</strong> ke kuota umum.</li>
-                    <li>Nomor Virtual Account BCA akan <strong>dinonaktifkan secara permanen</strong>.</li>
+                    <li>Nomor Virtual Account BTN akan <strong>dinonaktifkan secara permanen</strong>.</li>
                     <li>Dana yang sudah dibayarkan <strong>tidak dapat dikembalikan (non-refundable)</strong>.</li>
                 </ul>
                 <div class="modal-actions">

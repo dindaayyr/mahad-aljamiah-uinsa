@@ -11,7 +11,7 @@ $errMsg = (string) ($session->getFlashdata('error') ?? '');
         <div style="background:var(--mahad-primary);color:#ffffff;padding:32px 28px;display:flex;flex-direction:column;justify-content:space-between;">
             <div>
                 <span class="badge" style="background:rgba(255,255,255,0.14);color:#ffffff;margin-bottom:14px;">Pusat Ma'had Al-Jami'ah</span>
-                <h2 style="margin:0 0 8px;font-size:22px;line-height:1.25;">Sistem Informasi Manajemen Pendaftaran & Pembayaran Mahasantri</h2>
+                <h2 style="margin:0 0 8px;font-size:22px;line-height:1.25;color:#ffffff;">Sistem Informasi Manajemen Pendaftaran & Pembayaran Mahasantri</h2>
                 <p style="margin:0 0 22px;font-size:12.5px;opacity:0.85;font-style:italic;">"Mahasantri Berdikari, Mahasantri Berprestasi"</p>
                 <div style="font-size:12.5px;line-height:1.7;opacity:0.92;">
                     <div style="margin-bottom:8px;">• Kode VA dan pengingat pelunasan tampil di portal Anda</div>

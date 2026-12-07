@@ -7,7 +7,7 @@ use App\Models\PembayaranModel;
 use App\Models\VirtualAccountModel;
 use CodeIgniter\Database\BaseConnection;
 
-class MidtransPaymentService
+class DokuPaymentService
 {
     private BaseConnection $db;
     private PembayaranService $billing;
@@ -16,6 +16,7 @@ class MidtransPaymentService
     private LogCallbackGatewayModel $callbackModel;
     private KuotaService $quota;
     private AuditService $audit;
+    private DokuClient $doku;
 
     public function __construct()
     {
@@ -26,25 +27,19 @@ class MidtransPaymentService
         $this->callbackModel = new LogCallbackGatewayModel();
         $this->quota = new KuotaService();
         $this->audit = new AuditService();
-
-        // Konfigurasi Midtrans
-        \Midtrans\Config::$serverKey = trim((string) getenv('MIDTRANS_SERVER_KEY'));
-        \Midtrans\Config::$isProduction = strtolower(trim((string) getenv('MIDTRANS_IS_PRODUCTION'))) === 'true';
-        \Midtrans\Config::$isSanitized = true;
-        \Midtrans\Config::$is3ds = true;
+        $this->doku = new DokuClient();
     }
-
     private function isConfigured(): bool
     {
-        return \Midtrans\Config::$serverKey !== '';
+        return $this->doku->isConfigured();
     }
 
     /* ───────────────────────── CREATE PAYMENT ───────────────────────── */
 
     public function createPayment(int $registrationId, int $userId): array
     {
-        if (! $this->isConfigured()) {
-            return ['ok' => false, 'message' => 'Midtrans belum dikonfigurasi. Periksa MIDTRANS_SERVER_KEY di .env.'];
+        if (!$this->isConfigured()) {
+            return ['ok' => false, 'message' => 'DOKU belum dikonfigurasi. Periksa DOKU_CLIENT_ID, DOKU_SECRET_KEY, dan DOKU_PRIVATE_KEY_PATH di .env.'];
         }
 
         $this->expirePendingPayments($registrationId);
@@ -60,15 +55,17 @@ class MidtransPaymentService
             [$registrationId, $userId]
         )->getRowArray();
 
-        if (! $registration || ! in_array($registration['status_pendaftaran'], ['TERDAFTAR', 'SLOT_TENTATIF'], true)) {
+        if (!$registration || !in_array($registration['status_pendaftaran'], ['TERDAFTAR', 'SLOT_TENTATIF'], true)) {
             $this->db->transRollback();
             return ['ok' => false, 'message' => 'Tagihan ini tidak tersedia untuk pembayaran.'];
         }
 
         $summary = $this->billing->getRingkasanTagihan($registrationId);
         $scheme = (string) ($registration['skema_pembayaran'] ?? '');
-        if (! $summary || ! in_array($scheme, ['LUNAS', 'ANGSUR_2_KALI'], true)
-            || (float) $summary['nominal_tagihan'] <= 0) {
+        if (
+            !$summary || !in_array($scheme, ['LUNAS', 'ANGSUR_2_KALI'], true)
+            || (float) $summary['nominal_tagihan'] <= 0
+        ) {
             $this->db->transRollback();
             return ['ok' => false, 'message' => 'Pilih skema pembayaran terlebih dahulu atau tidak ada sisa tagihan.'];
         }
@@ -82,8 +79,8 @@ class MidtransPaymentService
         }
 
         $deadline = $registration['status_pendaftaran'] === 'SLOT_TENTATIF'
-            ? (! empty($registration['tgl_tenggat_pelunasan']) ? strtotime($registration['tgl_tenggat_pelunasan'] . ' 23:59:59') : null)
-            : (! empty($registration['batas_pembayaran_pertama']) ? strtotime($registration['batas_pembayaran_pertama']) : null);
+            ? (!empty($registration['tgl_tenggat_pelunasan']) ? strtotime($registration['tgl_tenggat_pelunasan'] . ' 23:59:59') : null)
+            : (!empty($registration['batas_pembayaran_pertama']) ? strtotime($registration['batas_pembayaran_pertama']) : null);
         if ($deadline !== null && \App\Libraries\Waktu::timestamp() > $deadline) {
             $this->db->transRollback();
             return ['ok' => false, 'message' => 'Batas waktu pembayaran tahap ini telah berakhir.'];
@@ -91,7 +88,7 @@ class MidtransPaymentService
 
         // VA record
         $va = $this->vaModel->where('id_pendaftaran', $registrationId)->first();
-        if (! $va) {
+        if (!$va) {
             $idVa = (int) $this->vaModel->insert([
                 'id_pendaftaran' => $registrationId,
                 'nomor_va' => null,
@@ -102,7 +99,7 @@ class MidtransPaymentService
             ]);
             $va = $this->vaModel->find($idVa);
         }
-        if (! $va) {
+        if (!$va) {
             $this->db->transRollback();
             return ['ok' => false, 'message' => 'Data tagihan pembayaran tidak dapat disiapkan. Silakan hubungi Pengurus.'];
         }
@@ -121,7 +118,7 @@ class MidtransPaymentService
         $orderId = 'MHAD' . date('ymdHis') . strtoupper(bin2hex(random_bytes(5)));
         $amount = (int) $expectedAmount;
         $paymentType = (string) $summary['jenis_tagihan'];
-        // Aturan tenggat memakai jam sistem (bisa DEMO_TANGGAL); masa berlaku VA di Midtrans tetap jam asli.
+        // Aturan tenggat memakai jam sistem (bisa DEMO_TANGGAL); masa berlaku VA di DOKU tetap jam asli.
         $now = time();
         $nowSistem = \App\Libraries\Waktu::timestamp();
         $sisaDetik = min(86400, ($deadline ?? ($nowSistem + 86400)) - $nowSistem);
@@ -132,11 +129,11 @@ class MidtransPaymentService
             'id_va' => (int) $va['id_va'],
             'referensi_transaksi' => $orderId,
             'jenis_pembayaran' => $paymentType,
-            'kanal_pembayaran' => 'BCA Virtual Account',
+            'kanal_pembayaran' => 'BTN Virtual Account',
             'nominal' => $expectedAmount,
             'status_pembayaran' => 'MENUNGGU',
             'waktu_bayar' => date('Y-m-d H:i:s'),
-            'gateway_provider' => 'MIDTRANS',
+            'gateway_provider' => 'DOKU',
             'gateway_provider_reference' => null,
             'gateway_payment_code' => null,
             'gateway_redirect_url' => null,
@@ -153,84 +150,77 @@ class MidtransPaymentService
         $paymentId = (int) $this->paymentModel->getInsertID();
 
         $this->db->transCommit();
-        if (! $this->db->transStatus()) {
+        if (!$this->db->transStatus()) {
             return ['ok' => false, 'message' => 'Penyimpanan awal transaksi gagal.'];
         }
 
-        // Minta nomor Virtual Account BCA ke Midtrans (Core API). Tidak ada perpindahan halaman:
-        // nomor VA langsung ditampilkan di web ini.
-        [$firstName, $lastName] = $this->splitName((string) $registration['nama_lengkap']);
-        $phone = $this->normalizePhone((string) ($registration['no_whatsapp'] ?? ''));
-        $durasiMenit = max(1, (int) ceil(($expiresAt - $now) / 60));
+        // Minta nomor Virtual Account BTN ke DOKU (SNAP). Nomor VA langsung ditampilkan di web ini.
+        $phone = ltrim($this->normalizePhone((string) ($registration['no_whatsapp'] ?? '')), '+');
+        $pid = str_pad(trim((string) getenv('DOKU_PARTNER_SERVICE_ID')), 8, ' ', STR_PAD_LEFT);
 
-        $chargeParams = [
-            'payment_type' => 'bank_transfer',
-            'transaction_details' => [
-                'order_id' => $orderId,
-                'gross_amount' => $amount,
-            ],
-            'bank_transfer' => ['bank' => 'bca'],
-            'customer_details' => [
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'email' => (string) $registration['email'],
-                'phone' => $phone !== '' ? $phone : '0000000000',
-            ],
-            'item_details' => [[
-                'id' => $paymentType,
-                'price' => $amount,
-                'quantity' => 1,
-                'name' => mb_substr("Pembayaran Ma'had UINSA {$paymentType} {$registration['nomor_registrasi']}", 0, 50),
-            ]],
-            'custom_expiry' => [
-                'order_time' => date('Y-m-d H:i:s O', $now),
-                'expiry_duration' => $durasiMenit,
-                'unit' => 'minute',
-            ],
+        $payload = [
+            'partnerServiceId' => $pid,
+            'customerNo' => '0',
+            'virtualAccountNo' => $pid . '0',
+            'virtualAccountName' => mb_substr((string) $registration['nama_lengkap'], 0, 255),
+            'virtualAccountEmail' => (string) $registration['email'],
+            'trxId' => $orderId,
+            'totalAmount' => ['value' => number_format($expectedAmount, 2, '.', ''), 'currency' => 'IDR'],
+            'virtualAccountTrxType' => 'C',
+            'expiredDate' => date('c', $expiresAt),
+            'additionalInfo' => ['channel' => 'VIRTUAL_ACCOUNT_BTN'],
         ];
+        if (strlen($phone) >= 9) {
+            $payload['virtualAccountPhone'] = $phone;
+        }
 
         try {
-            $charge = \Midtrans\CoreApi::charge($chargeParams);
-        } catch (\Exception $e) {
+            [$httpCode, $res] = $this->doku->request(
+                'POST',
+                '/virtual-accounts/bi-snap-va/v1.1/transfer-va/create-va',
+                $payload
+            );
+        } catch (\Throwable $e) {
             $this->paymentModel->update($paymentId, [
                 'status_pembayaran' => 'GAGAL',
                 'gateway_status' => 'INITIATION_FAILED',
                 'gateway_response' => $this->safeJson(['error' => $e->getMessage()]),
             ]);
-            return ['ok' => false, 'message' => 'Midtrans tidak menerima pembuatan Virtual Account: ' . $e->getMessage()];
+            return ['ok' => false, 'message' => 'DOKU tidak dapat dihubungi: ' . $e->getMessage()];
         }
 
-        $kodeStatus = (string) ($charge->status_code ?? '');
-        $vaNumber = (string) ($charge->va_numbers[0]->va_number ?? '');
-        $bank = strtoupper((string) ($charge->va_numbers[0]->bank ?? 'BCA'));
-        $transactionId = (string) ($charge->transaction_id ?? '');
+        $vaData = is_array($res['virtualAccountData'] ?? null) ? $res['virtualAccountData'] : [];
+        $vaNumber = trim((string) ($vaData['virtualAccountNo'] ?? ''));
+        $bank = 'BTN';
+        $customerNo = (string) ($vaData['customerNo'] ?? '');
 
-        if (! in_array($kodeStatus, ['200', '201'], true) || $vaNumber === '') {
+        if ($httpCode !== 200 || (string) ($res['responseCode'] ?? '') !== '2002700' || $vaNumber === '') {
             $this->paymentModel->update($paymentId, [
                 'status_pembayaran' => 'GAGAL',
                 'gateway_status' => 'INITIATION_FAILED',
                 'gateway_response' => $this->safeJson([
-                    'status_code' => $kodeStatus,
-                    'status_message' => (string) ($charge->status_message ?? ''),
+                    'http' => $httpCode,
+                    'response_code' => (string) ($res['responseCode'] ?? ''),
+                    'response_message' => (string) ($res['responseMessage'] ?? ''),
                 ]),
             ]);
-            $alasan = (string) ($charge->status_message ?? 'Nomor Virtual Account tidak diterbitkan.');
-            return ['ok' => false, 'message' => 'Midtrans tidak menerbitkan nomor VA: ' . $alasan];
+            return ['ok' => false, 'message' => 'DOKU tidak menerbitkan nomor VA: ' . ($res['responseMessage'] ?? 'tanpa keterangan')];
         }
 
         $this->db->transBegin();
         $this->paymentModel->update($paymentId, [
             'kanal_pembayaran' => $bank . ' Virtual Account',
-            'gateway_provider_reference' => $transactionId,
+            'gateway_provider_reference' => $customerNo,
             'gateway_payment_code' => $vaNumber,
             'gateway_payment_method' => 'bank_transfer',
             'gateway_status' => 'PENDING',
             'expired_at' => date('Y-m-d H:i:s', $expiresAt),
+            'payment_instruction_url' => (string) ($vaData['additionalInfo']['howToPayPage'] ?? ''),
             'gateway_response' => $this->safeJson([
-                'transaction_id' => $transactionId,
                 'va_number' => $vaNumber,
+                'customer_no' => $customerNo,
                 'bank' => $bank,
-                'expiry_time' => (string) ($charge->expiry_time ?? ''),
+                'expired' => (string) ($vaData['expiredDate'] ?? ''),
             ]),
         ]);
         $this->vaModel->update((int) $va['id_va'], [
@@ -243,8 +233,8 @@ class MidtransPaymentService
         ]);
         $this->db->transComplete();
 
-        if (! $this->db->transStatus()) {
-            return ['ok' => false, 'message' => 'Midtrans telah menerbitkan VA, tetapi penyimpanan detail gagal. Hubungi Pengurus.'];
+        if (!$this->db->transStatus()) {
+            return ['ok' => false, 'message' => 'DOKU telah menerbitkan VA, tetapi penyimpanan detail gagal. Hubungi Pengurus.'];
         }
 
         $this->audit->log(
@@ -266,42 +256,78 @@ class MidtransPaymentService
         ];
     }
 
-    /* Cek status ke Midtrans (Status API) untuk transaksi yang masih MENUNGGU.
+    /* Cek status ke DOKU (Check Status VA) untuk transaksi yang masih MENUNGGU.
      * Dipakai saat halaman status dibuka dan lewat tombol "Perbarui status pembayaran",
-     * sehingga callback ke URL publik tidak wajib (cocok untuk localhost). */
+     * sehingga notifikasi ke URL publik tidak wajib (cocok untuk localhost). */
 
     public function syncStatus(int $registrationId): array
     {
-        $hasil = ['dicek' => 0, 'diperbarui' => 0, 'error' => null, 'pesan' => null, 'status_midtrans' => null];
-        if (! $this->isConfigured()) {
-            $hasil['error'] = 'Midtrans belum dikonfigurasi.';
+        $hasil = ['dicek' => 0, 'diperbarui' => 0, 'error' => null, 'pesan' => null, 'status_gateway' => null];
+        if (!$this->isConfigured()) {
+            $hasil['error'] = 'DOKU belum dikonfigurasi.';
             return $hasil;
         }
 
         $rows = $this->db->query(
-            'SELECT pb.referensi_transaksi FROM pembayaran pb '
+            'SELECT pb.referensi_transaksi, pb.gateway_payment_code FROM pembayaran pb '
             . 'JOIN virtual_account va ON va.id_va = pb.id_va '
             . 'WHERE va.id_pendaftaran = ? AND pb.gateway_provider = ? AND pb.status_pembayaran = ?',
-            [$registrationId, 'MIDTRANS', 'MENUNGGU']
+            [$registrationId, 'DOKU', 'MENUNGGU']
         )->getResultArray();
 
+        $bin = trim((string) getenv('DOKU_PARTNER_SERVICE_ID'));
+
         foreach ($rows as $row) {
+            $va = preg_replace('/\D+/', '', (string) ($row['gateway_payment_code'] ?? '')) ?? '';
+            if ($va === '' || $bin === '' || !str_starts_with($va, $bin)) {
+                $hasil['error'] = 'Nomor VA transaksi tidak sesuai dengan DOKU_PARTNER_SERVICE_ID.';
+                continue;
+            }
+
+            $pid        = str_pad($bin, 8, ' ', STR_PAD_LEFT);
+            $customerNo = substr($va, strlen($bin));
+
             try {
-                $status = \Midtrans\Transaction::status((string) $row['referensi_transaksi']);
+                [$httpCode, $res] = $this->doku->request('POST', '/orders/v1.0/transfer-va/status', [
+                    'partnerServiceId' => $pid,
+                    'customerNo'       => $customerNo,
+                    'virtualAccountNo' => $pid . $customerNo,
+                ]);
             } catch (\Throwable $e) {
-                // Mis. tidak ada internet atau transaksi belum dikenal Midtrans; coba lagi di kunjungan berikutnya.
+                // Mis. tidak ada internet; coba lagi di kunjungan berikutnya.
                 $hasil['error'] = $e->getMessage();
                 continue;
             }
 
+            if ($httpCode !== 200 || (string) ($res['responseCode'] ?? '') !== '2002600') {
+                $hasil['error'] = 'DOKU: ' . (string) ($res['responseMessage'] ?? ('HTTP ' . $httpCode));
+                continue;
+            }
+
             $hasil['dicek']++;
-            $hasil['status_midtrans'] = (string) ($status->transaction_status ?? '');
-            // Respons Status API memuat signature_key yang sama dengan notifikasi, jadi jalurnya dipakai ulang.
-            $proses = $this->handleNotification((string) json_encode($status), true);
-            if (! empty($proses['ok']) && empty($proses['duplicate'])) {
+            $data   = is_array($res['virtualAccountData'] ?? null) ? $res['virtualAccountData'] : [];
+            $reason = is_array($data['paymentFlagReason'] ?? null) ? $data['paymentFlagReason'] : [];
+            $hasil['status_gateway'] = (string) ($reason['indonesia'] ?? $reason['english'] ?? '');
+
+            // Hanya status "Success" yang diproses. "Pending" berarti belum dibayar.
+            if (strtolower(trim((string) ($reason['english'] ?? ''))) !== 'success') {
+                continue;
+            }
+
+            // Bentuk payload yang sama dengan notifikasi DOKU; order dari database kita sendiri.
+            $payload = [
+                'trxId'            => (string) $row['referensi_transaksi'],
+                'virtualAccountNo' => $va,
+                'paymentRequestId' => (string) ($data['paymentRequestId'] ?? ''),
+                'paidAmount'       => ['value' => (string) ($data['paidAmount']['value'] ?? '')],
+                'trxDateTime'      => (string) ($data['trxDateTime'] ?? ''),
+            ];
+
+            // Hasil didapat langsung dari DOKU lewat HTTPS + kredensial kita, jadi signature tidak dicek ulang.
+            $proses = $this->handleNotification((string) json_encode($payload), true);
+            if (!empty($proses['ok']) && empty($proses['duplicate'])) {
                 $hasil['diperbarui']++;
             } elseif (empty($proses['ok'])) {
-                // Alasan penolakan ditampilkan ke pengguna agar mudah ditelusuri.
                 $hasil['pesan'] = (string) ($proses['message'] ?? 'Ditolak tanpa keterangan.');
             }
         }
@@ -325,49 +351,48 @@ class MidtransPaymentService
 
     /* ───────────────────────── HANDLE NOTIFICATION ───────────────────────── */
 
-    /* $dariStatusApi = true bila isi didapat langsung dari Midtrans lewat Status API (HTTPS + server key kita),
-     * sehingga tanda tangan tidak perlu dicek ulang. Callback dari luar tetap wajib lolos verifikasi signature. */
-    public function handleNotification(string $body, bool $dariStatusApi = false): array
+    /* $dariStatusApi = true bila isi didapat langsung dari DOKU lewat Check Status (HTTPS + kredensial kita),
+     * sehingga signature tidak perlu dicek ulang. Notifikasi dari luar wajib lolos verifikasi X-SIGNATURE.
+     * $headers = header request notifikasi, $path = path Notification URL (ikut dalam signature). */
+    public function handleNotification(string $body, bool $dariStatusApi = false, array $headers = [], string $path = ''): array
     {
         $payload = json_decode($body, true);
-        if (! is_array($payload)) {
-            return ['ok' => false, 'message' => 'Payload notification Midtrans tidak valid.'];
+        if (!is_array($payload)) {
+            return ['ok' => false, 'message' => 'Payload notifikasi DOKU tidak valid.'];
         }
 
-        $orderId = trim((string) ($payload['order_id'] ?? ''));
-        $transactionStatus = strtolower(trim((string) ($payload['transaction_status'] ?? '')));
-        $fraudStatus = strtolower(trim((string) ($payload['fraud_status'] ?? '')));
-        $statusCode = trim((string) ($payload['status_code'] ?? ''));
-        $grossAmount = trim((string) ($payload['gross_amount'] ?? ''));
-        $signatureKey = trim((string) ($payload['signature_key'] ?? ''));
-        $paymentType = trim((string) ($payload['payment_type'] ?? ''));
-        $transactionId = trim((string) ($payload['transaction_id'] ?? ''));
+        $trxId            = trim((string) ($payload['trxId'] ?? ''));
+        $paidAmountRaw    = trim((string) ($payload['paidAmount']['value'] ?? ''));
+        $vaNumber         = trim((string) ($payload['virtualAccountNo'] ?? ''));
+        $paymentRequestId = trim((string) ($payload['paymentRequestId'] ?? ''));
+        $trxDateTime      = trim((string) ($payload['trxDateTime'] ?? ''));
 
-        // Verifikasi signature: SHA512(order_id + status_code + gross_amount + server_key)
-        $serverKey = \Midtrans\Config::$serverKey;
-        $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
-        $signatureValid = $dariStatusApi || hash_equals($expectedSignature, $signatureKey);
+        $h = [];
+        foreach ($headers as $name => $value) {
+            $h[strtolower((string) $name)] = trim(is_array($value) ? (string) reset($value) : (string) $value);
+        }
+        $signatureHeader = (string) ($h['x-signature'] ?? '');
 
-        $eventKey = $orderId !== '' ? hash('sha256', 'midtrans|' . $orderId . '|' . $transactionStatus) : '';
+        $signatureValid = $dariStatusApi || $this->verifyNotificationSignature($body, $h, $path);
+
+        $eventKey = $trxId !== '' ? hash('sha256', 'doku|' . $trxId . '|' . $paymentRequestId) : '';
         $safePayload = $this->safeJson([
-            'order_id' => $orderId,
-            'transaction_status' => $transactionStatus,
-            'fraud_status' => $fraudStatus,
-            'status_code' => $statusCode,
-            'gross_amount' => $grossAmount,
-            'payment_type' => $paymentType,
-            'transaction_id' => $transactionId,
+            'trx_id'             => $trxId,
+            'virtual_account_no' => $vaNumber,
+            'payment_request_id' => $paymentRequestId,
+            'paid_amount'        => $paidAmountRaw,
+            'trx_date_time'      => $trxDateTime,
         ]);
 
-        // Log callback
+        // Log callback + idempotensi
         $callbackId = null;
         if ($signatureValid && $eventKey !== '') {
             $existing = $this->callbackModel->where('provider_event_id', $eventKey)->first();
             if ($existing && in_array($existing['status_proses'], ['BERHASIL', 'DITOLAK'], true)) {
                 return [
-                    'ok' => (string) $existing['status_proses'] === 'BERHASIL',
+                    'ok'        => (string) $existing['status_proses'] === 'BERHASIL',
                     'duplicate' => true,
-                    'message' => (string) ($existing['keterangan'] ?? ''),
+                    'message'   => (string) ($existing['keterangan'] ?? ''),
                 ];
             }
             if ($existing) {
@@ -376,17 +401,17 @@ class MidtransPaymentService
         }
 
         $callbackData = [
-            'nomor_va' => (string) ($payload['va_numbers'][0]['va_number'] ?? '-'),
-            'referensi_transaksi' => $orderId !== '' ? $orderId : '-',
-            'nominal' => is_numeric($grossAmount) ? (float) $grossAmount : 0.0,
-            'waktu_transaksi' => $this->databaseTime((string) ($payload['transaction_time'] ?? '')) ?? date('Y-m-d H:i:s'),
-            'signature' => $signatureKey,
-            'signature_valid' => $signatureValid ? 1 : 0,
-            'payload' => $safePayload,
-            'status_proses' => $signatureValid ? 'DIPERIKSA' : 'DITOLAK',
-            'keterangan' => $signatureValid ? 'Menunggu verifikasi status Midtrans.' : 'Signature callback Midtrans tidak valid.',
-            'waktu_terima' => date('Y-m-d H:i:s'),
-            'provider_event_id' => $signatureValid && $eventKey !== '' ? $eventKey : null,
+            'nomor_va'            => $vaNumber !== '' ? mb_substr($vaNumber, 0, 30) : '-',
+            'referensi_transaksi' => $trxId !== '' ? $trxId : '-',
+            'nominal'             => is_numeric($paidAmountRaw) ? (float) $paidAmountRaw : 0.0,
+            'waktu_transaksi'     => $this->databaseTime($trxDateTime) ?? date('Y-m-d H:i:s'),
+            'signature'           => mb_substr($signatureHeader, 0, 255),
+            'signature_valid'     => $signatureValid ? 1 : 0,
+            'payload'             => $safePayload,
+            'status_proses'       => $signatureValid ? 'DIPERIKSA' : 'DITOLAK',
+            'keterangan'          => $signatureValid ? 'Menunggu verifikasi pembayaran DOKU.' : 'Signature notifikasi DOKU tidak valid.',
+            'waktu_terima'        => date('Y-m-d H:i:s'),
+            'provider_event_id'   => $signatureValid && $eventKey !== '' ? $eventKey : null,
         ];
 
         if ($callbackId === null) {
@@ -395,79 +420,60 @@ class MidtransPaymentService
             $this->callbackModel->update($callbackId, $callbackData);
         }
 
-        if (! $signatureValid) {
-            $this->audit->log('PAYMENT_GATEWAY', 'Callback Midtrans ditolak', 'log_callback_gateway', $callbackId, 'Signature Midtrans tidak valid.');
+        if (!$signatureValid) {
+            $this->audit->log('PAYMENT_GATEWAY', 'Notifikasi DOKU ditolak', 'log_callback_gateway', $callbackId, 'Signature DOKU tidak valid.');
             return ['ok' => false, 'retryable' => false, 'message' => 'Signature callback tidak valid.'];
         }
 
-        if ($orderId === '' || ! is_numeric($grossAmount)) {
-            return $this->rejectCallback($callbackId, 'Format order atau nominal callback Midtrans tidak valid.', false);
+        if ($trxId === '' || !is_numeric($paidAmountRaw)) {
+            return $this->rejectCallback($callbackId, 'Format trxId atau nominal notifikasi DOKU tidak valid.', false);
         }
 
-        // Tentukan status berdasarkan transaction_status Midtrans
-        $paidAmount = (float) $grossAmount;
+        // DOKU hanya mengirim notifikasi saat pembayaran berhasil. Kedaluwarsa ditangani expirePendingPayments().
+        return $this->applyVerifiedPayment(
+            $trxId,
+            (float) $paidAmountRaw,
+            $callbackId,
+            $trxDateTime,
+            'bank_transfer',
+            $paymentRequestId,
+            'PAID'
+        );
+    }
 
-        if (in_array($transactionStatus, ['capture', 'settlement'], true)) {
-            // Untuk capture, cek fraud_status
-            if ($transactionStatus === 'capture' && $fraudStatus !== 'accept') {
-                $this->callbackModel->update($callbackId, [
-                    'status_proses' => 'PENDING',
-                    'keterangan' => 'Capture dengan fraud_status: ' . $fraudStatus . '; menunggu review.',
-                ]);
-                return ['ok' => true, 'message' => 'Transaksi menunggu review fraud.'];
+    /** Verifikasi X-SIGNATURE notifikasi. $h = header dengan nama huruf kecil. */
+    private function verifyNotificationSignature(string $body, array $h, string $path): bool
+    {
+        if ($path === '') {
+            return false;
+        }
+        $token = trim((string) preg_replace('/^Bearer\s+/i', '', (string) ($h['authorization'] ?? '')));
+        $ts    = (string) ($h['x-timestamp'] ?? '');
+        $sig   = (string) ($h['x-signature'] ?? '');
+
+        // DOKU menandatangani path yang ia panggil; sertakan variasi dengan/tanpa /index.php.
+        $paths = array_values(array_unique([
+            $path,
+            (string) preg_replace('#^/index\.php#', '', $path),
+            '/index.php' . (string) preg_replace('#^/index\.php#', '', $path),
+        ]));
+
+        $bodies = [$body];
+        $decoded = json_decode($body, true);
+        if (is_array($decoded)) {
+            $bodies[] = (string) json_encode($decoded, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+
+        foreach ($paths as $candidate) {
+            foreach (array_unique($bodies) as $candidateBody) {
+                if ($this->doku->verifySignature('POST', $candidate, $token, $candidateBody, $ts, $sig)) {
+                    return true;
+                }
             }
-
-            return $this->applyVerifiedPayment(
-                $orderId,
-                $paidAmount,
-                $callbackId,
-                (string) ($payload['transaction_time'] ?? ''),
-                $paymentType,
-                $transactionId,
-                $transactionStatus
-            );
         }
+        log_message('warning', 'DOKU notifikasi: signature tidak cocok. Path diterima: ' . $path . ', timestamp: ' . $ts);
 
-        if (in_array($transactionStatus, ['deny', 'cancel'], true)) {
-            $this->paymentModel->where('referensi_transaksi', $orderId)
-                ->where('gateway_provider', 'MIDTRANS')
-                ->whereIn('status_pembayaran', ['MENUNGGU'])
-                ->set(['status_pembayaran' => 'GAGAL', 'gateway_status' => strtoupper($transactionStatus)])
-                ->update();
-            $this->callbackModel->update($callbackId, [
-                'status_proses' => 'BERHASIL',
-                'keterangan' => 'Midtrans status: ' . $transactionStatus . '; pembayaran ditandai GAGAL.',
-            ]);
-            return ['ok' => true, 'message' => 'Transaksi Midtrans: ' . $transactionStatus];
-        }
-
-        if ($transactionStatus === 'expire') {
-            $this->paymentModel->where('referensi_transaksi', $orderId)
-                ->where('gateway_provider', 'MIDTRANS')
-                ->whereIn('status_pembayaran', ['MENUNGGU'])
-                ->set(['status_pembayaran' => 'KEDALUWARSA', 'gateway_status' => 'EXPIRED'])
-                ->update();
-            $this->callbackModel->update($callbackId, [
-                'status_proses' => 'BERHASIL',
-                'keterangan' => 'Midtrans status: expire; pembayaran ditandai KEDALUWARSA.',
-            ]);
-            return ['ok' => true, 'message' => 'Transaksi Midtrans kedaluwarsa.'];
-        }
-
-        if ($transactionStatus === 'pending') {
-            $this->callbackModel->update($callbackId, [
-                'status_proses' => 'BERHASIL',
-                'keterangan' => 'Midtrans status: pending; pembayaran tetap MENUNGGU.',
-            ]);
-            return ['ok' => true, 'message' => 'Transaksi Midtrans menunggu pembayaran.'];
-        }
-
-        // Status lain
-        $this->callbackModel->update($callbackId, [
-            'status_proses' => 'PENDING',
-            'keterangan' => 'Midtrans status tidak dikenal: ' . $transactionStatus,
-        ]);
-        return ['ok' => true, 'message' => 'Status Midtrans: ' . $transactionStatus];
+        return false;
     }
 
     /* ───────────────────────── APPLY VERIFIED PAYMENT ───────────────────────── */
@@ -478,7 +484,7 @@ class MidtransPaymentService
         int $callbackId,
         string $paidAt,
         string $paymentType,
-        string $transactionId,
+        string $paymentRequestId,
         string $gatewayStatus
     ): array {
         $this->db->transBegin();
@@ -491,12 +497,12 @@ class MidtransPaymentService
             . 'JOIN pendaftaran p ON p.id_pendaftaran = va.id_pendaftaran '
             . 'JOIN periode_pendaftaran pr ON pr.id_periode = p.id_periode '
             . 'WHERE pb.referensi_transaksi = ? AND pb.gateway_provider = ? FOR UPDATE',
-            [$orderId, 'MIDTRANS']
+            [$orderId, 'DOKU']
         )->getRowArray();
 
-        if (! $transaction) {
+        if (!$transaction) {
             $this->db->transRollback();
-            return $this->rejectCallback($callbackId, 'Order ID tidak ditemukan pada transaksi Midtrans.', false);
+            return $this->rejectCallback($callbackId, 'Order ID tidak ditemukan pada transaksi DOKU.', false);
         }
 
         if ($transaction['status_pembayaran'] === 'TERVERIFIKASI') {
@@ -508,10 +514,12 @@ class MidtransPaymentService
             return ['ok' => true, 'duplicate' => true, 'message' => 'Transaksi ini telah terverifikasi sebelumnya.'];
         }
 
-        if (! in_array($transaction['status_pembayaran'], ['MENUNGGU', 'GAGAL', 'KEDALUWARSA'], true)
-            || (float) $transaction['nominal'] !== $amount) {
+        if (
+            !in_array($transaction['status_pembayaran'], ['MENUNGGU', 'GAGAL', 'KEDALUWARSA'], true)
+            || (float) $transaction['nominal'] !== $amount
+        ) {
             $this->db->transRollback();
-            return $this->rejectCallback($callbackId, 'Order atau nominal Midtrans tidak cocok.', false);
+            return $this->rejectCallback($callbackId, 'Order atau nominal DOKU tidak cocok.', false);
         }
 
         $summary = $this->billing->getRingkasanTagihan((int) $transaction['id_pendaftaran']);
@@ -521,9 +529,11 @@ class MidtransPaymentService
             ? 'PELUNASAN'
             : ($scheme === 'ANGSUR_2_KALI' ? 'DP_TENTATIF' : 'LUNAS_PENUH');
 
-        if (! $summary || (float) $summary['nominal_tagihan'] !== $amount
-            || ! in_array($registrationStatus, ['TERDAFTAR', 'SLOT_TENTATIF'], true)
-            || (string) $transaction['jenis_pembayaran'] !== $expectedType) {
+        if (
+            !$summary || (float) $summary['nominal_tagihan'] !== $amount
+            || !in_array($registrationStatus, ['TERDAFTAR', 'SLOT_TENTATIF'], true)
+            || (string) $transaction['jenis_pembayaran'] !== $expectedType
+        ) {
             $this->db->transRollback();
             return $this->rejectCallback($callbackId, 'Transaksi tidak cocok dengan tahap/skema tagihan yang masih aktif.', false);
         }
@@ -534,11 +544,13 @@ class MidtransPaymentService
         }
 
         // Cek kuota untuk DP
-        if ($expectedType === 'DP_TENTATIF' && ! $this->quota->cekSlotTersedia(
-            (int) $transaction['id_periode'],
-            (string) $transaction['kategori_pendaftar'],
-            (string) $transaction['jenis_asrama']
-        )) {
+        if (
+            $expectedType === 'DP_TENTATIF' && !$this->quota->cekSlotTersedia(
+                (int) $transaction['id_periode'],
+                (string) $transaction['kategori_pendaftar'],
+                (string) $transaction['jenis_asrama']
+            )
+        ) {
             $this->db->transRollback();
             return $this->rejectCallback($callbackId, 'Kuota tidak tersedia untuk menerima pembayaran DP.', false);
         }
@@ -555,7 +567,6 @@ class MidtransPaymentService
         $this->paymentModel->update((int) $transaction['id_pembayaran'], [
             'id_callback' => $callbackId,
             'status_pembayaran' => 'TERVERIFIKASI',
-            'gateway_provider_reference' => $transactionId,
             'gateway_payment_method' => $paymentType,
             'gateway_status' => strtoupper($gatewayStatus),
             'waktu_bayar' => $this->databaseTime($paidAt) ?? date('Y-m-d H:i:s'),
@@ -575,38 +586,38 @@ class MidtransPaymentService
 
         $this->callbackModel->update($callbackId, [
             'status_proses' => 'BERHASIL',
-            'keterangan' => "Transaksi Midtrans terverifikasi; status pendaftaran menjadi {$newStatus}.",
+            'keterangan' => "Pembayaran DOKU terverifikasi; status pendaftaran menjadi {$newStatus}.",
         ]);
         $this->audit->log(
             'PAYMENT_GATEWAY',
-            'Pembayaran Midtrans terverifikasi',
+            'Pembayaran DOKU terverifikasi',
             'pendaftaran',
             (int) $transaction['id_pendaftaran'],
-            "Callback Midtrans: order {$orderId} terverifikasi sebesar Rp " . number_format($amount, 0, ',', '.') . "; status menjadi {$newStatus}.",
+            "Notifikasi DOKU: order {$orderId} terverifikasi sebesar Rp " . number_format($amount, 0, ',', '.') . "; status menjadi {$newStatus}.",
             null,
-            ['order_id' => $orderId, 'gateway_status' => $gatewayStatus, 'nominal' => $amount]
+            ['order_id' => $orderId, 'payment_request_id' => $paymentRequestId, 'gateway_status' => $gatewayStatus, 'nominal' => $amount]
         );
         $this->db->transComplete();
 
-        if (! $this->db->transStatus()) {
+        if (!$this->db->transStatus()) {
             return ['ok' => false, 'retryable' => true, 'message' => 'Gagal menyimpan transaksi terverifikasi.'];
         }
 
         $this->kirimNotifikasiPembayaran((int) $transaction['id_pendaftaran'], (int) $transaction['id_pembayaran'], $amount, $newStatus);
 
-        return ['ok' => true, 'status_pendaftaran' => $newStatus, 'message' => 'Pembayaran Midtrans terverifikasi.'];
+        return ['ok' => true, 'status_pendaftaran' => $newStatus, 'message' => 'Pembayaran DOKU terverifikasi.'];
     }
 
     private function kirimNotifikasiPembayaran(int $idPendaftaran, int $idPembayaran, float $amount, string $newStatus): void
     {
-        $notif   = new NotifikasiService();
+        $notif = new NotifikasiService();
         $nominal = 'Rp ' . number_format($amount, 0, ',', '.');
         $notif->catat(
             $idPendaftaran,
             'PEMBAYARAN_DITERIMA',
             (string) $idPembayaran,
             'Pembayaran Diterima',
-            "Pembayaran {$nominal} melalui Virtual Account BCA telah kami terima dan terverifikasi.",
+            "Pembayaran {$nominal} melalui Virtual Account BTN telah kami terima dan terverifikasi.",
             'info'
         );
         if ($newStatus === 'LUNAS') {
@@ -629,16 +640,8 @@ class MidtransPaymentService
             'status_proses' => $retryable ? 'PENDING' : 'DITOLAK',
             'keterangan' => $reason,
         ]);
-        $this->audit->log('PAYMENT_GATEWAY', 'Callback Midtrans ditolak', 'log_callback_gateway', $callbackId, $reason);
+        $this->audit->log('PAYMENT_GATEWAY', 'Notifikasi DOKU ditolak', 'log_callback_gateway', $callbackId, $reason);
         return ['ok' => false, 'retryable' => $retryable, 'message' => $reason];
-    }
-
-    private function splitName(string $name): array
-    {
-        $parts = preg_split('/\s+/', trim($name), 2) ?: [];
-        $first = trim((string) ($parts[0] ?? 'Calon Mahasantri'));
-        $last = trim((string) ($parts[1] ?? '-'));
-        return [mb_substr($first, 0, 50), mb_substr($last !== '' ? $last : '-', 0, 50)];
     }
 
     private function normalizePhone(string $phone): string
@@ -646,7 +649,7 @@ class MidtransPaymentService
         $digits = preg_replace('/\D+/', '', $phone) ?? '';
         if (str_starts_with($digits, '0')) {
             $digits = '62' . substr($digits, 1);
-        } elseif (! str_starts_with($digits, '62')) {
+        } elseif (!str_starts_with($digits, '62')) {
             $digits = '62' . $digits;
         }
         return $digits !== '' ? '+' . substr($digits, 0, 19) : '';

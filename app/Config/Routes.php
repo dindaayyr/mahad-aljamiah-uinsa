@@ -28,14 +28,13 @@ $routes->group('pendaftaran', static function (RouteCollection $routes) {
 
 // Pembayaran dan callback gateway
 $routes->get('pembayaran', 'Pembayaran::index', ['filter' => 'mahadAuth']);
-$routes->post('midtrans/callback', 'MidtransCallbackController::handle');
 
 // Portal Mahasantri
 $routes->group('mahasantri', ['filter' => ['mahadAuth', 'mahadRole:MAHASANTRI']], static function (RouteCollection $routes) {
     $routes->get('status', 'PortalMahasantriController::index');
     $routes->get('status-pembayaran', 'PortalMahasantriController::index');
     $routes->post('pembayaran/skema', 'PortalMahasantriController::pilihSkema');
-    $routes->post('pembayaran/midtrans', 'PortalMahasantriController::mulaiPembayaranMidtrans');
+    $routes->post('pembayaran/doku', 'PortalMahasantriController::mulaiPembayaranDoku');
     $routes->get('instruksi-va', 'PortalMahasantriController::instruksiVa');
     $routes->post('pembayaran/perbarui', 'PortalMahasantriController::perbaruiStatus');
     $routes->get('dokumen/(:segment)', 'MahasantriPortal::unduhDokumen/$1');

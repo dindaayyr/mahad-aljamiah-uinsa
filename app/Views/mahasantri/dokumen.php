@@ -59,7 +59,7 @@ $namaBerkas = ['PASFOTO_3X4' => 'Pasfoto 3x4', 'BUKTI_UKT' => 'Bukti UKT', 'BUKT
 
         <div class="doc-section-title">Pembayaran</div>
         <dl class="doc-grid">
-            <dt>Metode</dt><dd>Virtual Account BCA (melalui Midtrans)</dd>
+            <dt>Metode</dt><dd>Virtual Account BTN (melalui DOKU)</dd>
             <dt>Skema</dt><dd><?= esc($skemaLabel) ?></dd>
             <dt>Total Tagihan</dt><dd><?= esc($rp($totalTagihan)) ?></dd>
             <dt>Terbayar</dt><dd><?= esc($rp($terbayar)) ?></dd>

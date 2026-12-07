@@ -12,7 +12,7 @@ use DateTimeZone;
  * penutupan periode, batas usia). Bila DEMO_TANGGAL di .env diisi (format YYYY-MM-DD),
  * tanggalnya dipakai sedangkan jam-menit-detik tetap jam sebenarnya. Kosongkan untuk memakai tanggal asli.
  *
- * Catatan: waktu yang dikirim ke Midtrans (masa berlaku VA) tetap memakai jam asli.
+ * Catatan: waktu yang dikirim ke DOKU (masa berlaku VA) tetap memakai jam asli.
  */
 final class Waktu
 {
